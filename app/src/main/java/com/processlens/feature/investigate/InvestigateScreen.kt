@@ -466,33 +466,41 @@ private fun HistoryCard(
             EmptyState(message = "No recordings yet. Start one above.")
             return@GlassCard
         }
-        history.forEach { investigation ->
-            ListRow(
-                title = investigation.name,
-                subtitle = buildString {
-                    append(Formatters.dateTime(investigation.startedAt))
-                    append("  ·  ")
-                    append(Formatters.durationCoarse(investigation.durationMillis))
-                    append("  ·  ")
-                    append(Formatters.count(investigation.eventCount, "event"))
-                },
-                onClick = { onOpen(investigation.id) },
-                trailing = {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (investigation.state != InvestigationState.COMPLETED) {
-                            Chip(text = investigation.state.label)
+        // Same bounded-window reasoning as the timeline's event list: the history is
+        // unbounded in principle and this card sits in a non-lazy scrolling body.
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 420.dp),
+        ) {
+            items(history, key = { it.id }) { investigation ->
+                ListRow(
+                    title = investigation.name,
+                    subtitle = buildString {
+                        append(Formatters.dateTime(investigation.startedAt))
+                        append("  ·  ")
+                        append(Formatters.durationCoarse(investigation.durationMillis))
+                        append("  ·  ")
+                        append(Formatters.count(investigation.eventCount, "event"))
+                    },
+                    onClick = { onOpen(investigation.id) },
+                    trailing = {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (investigation.state != InvestigationState.COMPLETED) {
+                                Chip(text = investigation.state.label)
+                            }
+                            ActionText("Delete", onClick = { onDelete(investigation) })
                         }
-                        ActionText("Delete", onClick = { onDelete(investigation) })
-                    }
-                },
-                contentDescriptionOverride = investigation.name + ", recorded " +
-                    Formatters.dateTime(investigation.startedAt) + ", " +
-                    investigation.state.label + ", " +
-                    Formatters.count(investigation.eventCount, "event") + ".",
-            )
+                    },
+                    contentDescriptionOverride = investigation.name + ", recorded " +
+                        Formatters.dateTime(investigation.startedAt) + ", " +
+                        investigation.state.label + ", " +
+                        Formatters.count(investigation.eventCount, "event") + ".",
+                )
+            }
         }
         Spacer(Modifier.height(8.dp))
         ExpandableDetail(

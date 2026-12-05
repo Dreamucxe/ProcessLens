@@ -301,11 +301,13 @@ fun DetailRow(
     monospace: Boolean = false,
     valueColor: Color? = null,
     icon: ImageVector? = null,
+    onClick: (() -> Unit)? = null,
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 34.dp)
+            .heightIn(min = if (onClick != null) Dimens.minTouchTarget else 34.dp)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .semantics(mergeDescendants = true) { contentDescription = "$label: $value" },
         verticalAlignment = Alignment.CenterVertically,
     ) {

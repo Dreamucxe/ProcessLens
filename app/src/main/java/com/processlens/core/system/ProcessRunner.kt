@@ -15,6 +15,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.io.ByteArrayOutputStream
 import java.io.Closeable
 import java.io.InputStream
+import java.io.OutputStream
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
@@ -131,8 +132,13 @@ class ProcessRunner @Inject constructor(
                 // deadline attached. Closing it hands over EOF immediately.
                 session.closeStdin()
 
-                val stdoutDrain = drains.launch { stdout.drain(process.inputStream) }
-                val stderrDrain = drains.launch { stderr.drain(process.errorStream) }
+                // The getters can throw, not just return null: Shizuku's remote
+                // process builds each stream from a ParcelFileDescriptor that may
+                // already be gone. Fetching inside the coroutine with a safe
+                // accessor keeps that failure from escaping a `launch` and
+                // reaching the uncaught-exception handler (issue #5).
+                val stdoutDrain = drains.launch { process.inputStreamOrNull()?.let(stdout::drain) }
+                val stderrDrain = drains.launch { process.errorStreamOrNull()?.let(stderr::drain) }
 
                 // Concurrent with both drains. runInterruptible is what makes the
                 // outer deadline real: waitForTimeout blocks, and without thread
@@ -260,7 +266,7 @@ private class ProcessSession(private val process: Process) {
     /** Closes the parent's write end, giving an `su` that reads stdin its EOF. */
     fun closeStdin() {
         if (stdinClosed.compareAndSet(false, true)) {
-            closeQuietly(process.outputStream)
+            closeQuietly(process.outputStreamOrNull())
         }
     }
 
@@ -280,8 +286,14 @@ private class ProcessSession(private val process: Process) {
             // A remote proxy may refuse to be destroyed. Nothing further to try.
         }
         closeStdin()
-        closeQuietly(process.inputStream)
-        closeQuietly(process.errorStream)
+        // Each getter/close pair is guarded on its own. Shizuku's
+        // `getInputStream()` throws NullPointerException when the remote
+        // ParcelFileDescriptor is null (issue #5), and one failing pipe must not
+        // stop the others from being closed — nor escape teardown, which runs on
+        // the cancellation path where an exception would replace the caller's
+        // result with a crash.
+        closeQuietly(process.inputStreamOrNull())
+        closeQuietly(process.errorStreamOrNull())
     }
 
     /** The real exit status, or null when the process has not actually exited. */
@@ -431,6 +443,34 @@ private suspend fun joinWithin(millis: Long, vararg jobs: Job) {
     withTimeoutOrNull(millis) {
         jobs.forEach { it.join() }
     }
+}
+
+/**
+ * The three pipe getters, each reduced to "a stream or nothing".
+ *
+ * `Process` declares them as non-null returns, but that is a promise the OS
+ * implementation does not always keep: Shizuku's `ShizukuRemoteProcess` wraps a
+ * `ParcelFileDescriptor` that is null once the remote process is gone, so
+ * `getInputStream()` throws [NullPointerException] *from the getter* rather
+ * than returning null. Every access in this file goes through these helpers so
+ * that one dead pipe cannot crash the app during teardown (issue #5).
+ */
+private fun Process.inputStreamOrNull(): InputStream? = try {
+    inputStream
+} catch (ignored: Throwable) {
+    null
+}
+
+private fun Process.errorStreamOrNull(): InputStream? = try {
+    errorStream
+} catch (ignored: Throwable) {
+    null
+}
+
+private fun Process.outputStreamOrNull(): OutputStream? = try {
+    outputStream
+} catch (ignored: Throwable) {
+    null
 }
 
 private fun closeQuietly(closeable: Closeable?) {

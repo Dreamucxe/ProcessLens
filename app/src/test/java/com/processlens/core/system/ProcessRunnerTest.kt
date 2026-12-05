@@ -96,6 +96,30 @@ class ProcessRunnerTest {
         assertTrue(result.stderr.contains("No such file or directory"))
     }
 
+    // -------------------------------------------------- dead pipes (issue #5)
+
+    @Test
+    fun `stream getters that throw are treated as empty pipes, not a crash`() {
+        val process = FakeProcess(exitCode = 0, streamsThrow = true)
+
+        val result = run { process }
+
+        assertTrue("the exit status is still readable", result.isSuccess)
+        assertEquals(0, result.exitCode)
+        assertEquals("", result.stdout)
+        assertTrue("teardown still ran", process.wasDestroyed())
+    }
+
+    @Test
+    fun `teardown survives throwing getters on the timeout path`() {
+        val process = FakeProcess(exitCode = 0, hang = true, streamsThrow = true)
+
+        val result = run(timeoutMillis = 200L) { process }
+
+        assertEquals(ProcessRunner.EXIT_TIMED_OUT, result.exitCode)
+        assertTrue("the child must still be destroyed", process.wasDestroyed())
+    }
+
     @Test
     fun `an empty argv never starts anything`() {
         var started = false
@@ -158,6 +182,8 @@ class ProcessRunnerTest {
         private val exitCode: Int = 0,
         private val hang: Boolean = false,
         stdoutStream: InputStream? = null,
+        /** Mimics Shizuku's remote process: the pipe getters throw instead of returning. */
+        private val streamsThrow: Boolean = false,
     ) : Process() {
 
         private val out: InputStream = stdoutStream ?: ByteArrayInputStream(stdout.toByteArray())
@@ -167,9 +193,14 @@ class ProcessRunnerTest {
 
         fun wasDestroyed(): Boolean = destroyed.get()
 
-        override fun getOutputStream(): OutputStream = sink
-        override fun getInputStream(): InputStream = out
-        override fun getErrorStream(): InputStream = err
+        override fun getOutputStream(): OutputStream =
+            if (streamsThrow) throw NullPointerException("ParcelFileDescriptor is null") else sink
+
+        override fun getInputStream(): InputStream =
+            if (streamsThrow) throw NullPointerException("ParcelFileDescriptor is null") else out
+
+        override fun getErrorStream(): InputStream =
+            if (streamsThrow) throw NullPointerException("ParcelFileDescriptor is null") else err
 
         override fun waitFor(): Int {
             while (hang && !destroyed.get()) Thread.sleep(10)

@@ -7,10 +7,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -149,18 +153,23 @@ fun TimelineScreen(
 
             state.summary?.let { SummaryCard(summary = it, onOpenApp = onOpenApp) }
 
-            EventsCard(
-                state = state,
-                onGroup = viewModel::setGroup,
-                onSeverity = viewModel::setMinSeverity,
-                onSeek = viewModel::scrubToTimestamp,
-            )
-
+            // Issue #2: exports sit above the event list, which can be thousands of
+            // rows long. At the foot of the screen the action was effectively hidden.
             ExportCard(
                 exportState = exportState,
                 onExport = { format ->
                     haptics.tick()
                     viewModel.export(format)
+                },
+                onOpen = {
+                    val intent = viewModel.openIntent()
+                    if (intent == null) {
+                        haptics.reject()
+                    } else {
+                        haptics.confirm()
+                        runCatching { context.startActivity(intent) }
+                            .onFailure { haptics.reject() }
+                    }
                 },
                 onShare = {
                     val intent = viewModel.shareIntent()
@@ -173,6 +182,13 @@ fun TimelineScreen(
                 },
                 onDismiss = viewModel::dismissExport,
             )
+
+            EventsCard(
+                state = state,
+                onGroup = viewModel::setGroup,
+                onSeverity = viewModel::setMinSeverity,
+                onSeek = viewModel::scrubToTimestamp,
+            )
         }
     }
 }
@@ -180,19 +196,25 @@ fun TimelineScreen(
 /**
  * Export (Section 26).
  *
- * Placed at the foot of the recording rather than in the header, because it is the
- * last thing done with a recording, not the first. All three formats are offered as
- * peers: a user who wants CSV for a spreadsheet should not have to visit Settings to
- * get it, and picking one here does not change the saved default.
+ * Placed above the event list rather than at the foot of the recording: an
+ * investigation can derive thousands of events, and at the bottom the export action
+ * was effectively hidden (issue #2). All three formats are offered as peers: a user
+ * who wants CSV for a spreadsheet should not have to visit Settings to get it, and
+ * picking one here does not change the saved default.
  *
- * The result names the file and where it went. When local-only mode is on there is no
- * share button at all — the file is written and the sheet says why sharing is absent,
- * rather than offering a button that would refuse.
+ * The result names the file and its full absolute path. Both the path row and the
+ * Open action hand the export to a viewer through a scoped content URI, which is the
+ * closest the platform allows to opening the private cache folder itself.
+ *
+ * When local-only mode is on there is no Open or Share control at all — the file is
+ * still written, and the card says which setting to change, rather than offering a
+ * button that would refuse.
  */
 @Composable
 private fun ExportCard(
     exportState: TimelineViewModel.ExportState,
     onExport: (ExportFormat) -> Unit,
+    onOpen: () -> Unit,
     onShare: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -225,7 +247,13 @@ private fun ExportCard(
             is TimelineViewModel.Outcome.Written -> {
                 Spacer(Modifier.height(10.dp))
                 DetailRow(label = "File", value = outcome.fileName, monospace = true)
-                DetailRow(label = "Written to", value = outcome.displayPath)
+                DetailRow(
+                    label = "Written to",
+                    value = outcome.displayPath,
+                    monospace = true,
+                    icon = if (outcome.shareable) Icons.Outlined.OpenInNew else null,
+                    onClick = if (outcome.shareable) onOpen else null,
+                )
                 DetailRow(
                     label = "Size",
                     value = Formatters.bytes(outcome.byteCount) + "  ·  " +
@@ -244,6 +272,11 @@ private fun ExportCard(
                 if (outcome.shareable) {
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         ActionText(
+                            "Open",
+                            onClick = onOpen,
+                            icon = Icons.Outlined.OpenInNew,
+                        )
+                        ActionText(
                             "Share",
                             onClick = onShare,
                             icon = Icons.Outlined.Share,
@@ -253,7 +286,9 @@ private fun ExportCard(
                 } else {
                     NoticeBanner(
                         text = "Local-only mode is on, so this file is not offered to " +
-                            "other apps. It is on this device at the path above.",
+                            "other apps: Open and Share are disabled. The export is still " +
+                            "on this device at the path above. Turn it off in Settings › " +
+                            "Privacy and export to open or share exports.",
                         severity = EventSeverity.INFO,
                     )
                     Spacer(Modifier.height(8.dp))
@@ -766,12 +801,24 @@ private fun EventsCard(
             return@GlassCard
         }
 
-        state.visibleEvents.forEach { event ->
-            EventRow(
-                event = event,
-                showRelativeTo = state.investigation?.startedAt,
-                onClick = { onSeek(event.timestamp) },
-            )
+        // Issue #3: this card lives inside a `verticalScroll` Column, so a plain
+        // `forEach` composed every event row — and every semantics node inside it —
+        // even when the screen showed a handful. An investigation can derive
+        // thousands of events, which is what produced the multi-second accessibility
+        // traversal and the OOM in text layout. A bounded, lazy window composes only
+        // what fits; the filters above remain the way to narrow the set.
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 560.dp),
+        ) {
+            items(state.visibleEvents, key = { it.id }) { event ->
+                EventRow(
+                    event = event,
+                    showRelativeTo = state.investigation?.startedAt,
+                    onClick = { onSeek(event.timestamp) },
+                )
+            }
         }
         Spacer(Modifier.height(6.dp))
         Text(

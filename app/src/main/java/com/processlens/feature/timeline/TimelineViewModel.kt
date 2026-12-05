@@ -340,10 +340,27 @@ class TimelineViewModel @Inject constructor(
      * caller asks, so the setting cannot be bypassed by a stale button.
      */
     fun shareIntent(): Intent? {
+        val written = offerableExport() ?: return null
+        return exportStore.shareIntent(written)
+    }
+
+    /**
+     * Opens the export just written in a compatible viewer.
+     *
+     * Like [shareIntent], this returns null in local-only mode: handing the file to
+     * another app is the same boundary the setting exists to hold, and a disabled
+     * button is clearer than one that silently refuses.
+     */
+    fun openIntent(): Intent? {
+        val written = offerableExport() ?: return null
+        return exportStore.openIntent(written)
+    }
+
+    private fun offerableExport(): ExportStore.Written? {
         val written = lastWritten ?: return null
         val current = outcome.value
         if (current !is Outcome.Written || !current.shareable) return null
-        return exportStore.shareIntent(written)
+        return written
     }
 
     fun dismissExport() {

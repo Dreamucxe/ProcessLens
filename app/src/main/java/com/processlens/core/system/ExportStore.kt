@@ -33,7 +33,13 @@ class ExportStore @Inject constructor(
         val fileName: String,
         val mimeType: String,
         val byteCount: Long,
-        /** Path shown to the user. Kept short — the absolute cache path is noise. */
+        /**
+         * The full absolute path, not a short label.
+         *
+         * Issue #2: `Android cache · exports/name` told a user where the file was
+         * conceptually but not where it actually was, so it could not be found
+         * with `adb`, a rooted file manager, or a path-aware share target.
+         */
         val displayPath: String,
     )
 
@@ -62,8 +68,26 @@ class ExportStore @Inject constructor(
             fileName = document.fileName,
             mimeType = document.mimeType,
             byteCount = file.length(),
-            displayPath = "Android cache · " + DIRECTORY + "/" + document.fileName,
+            displayPath = file.absolutePath,
         )
+    }
+
+    /**
+     * Opens an already-written export in a compatible viewer.
+     *
+     * This is the closest the platform allows to "open the folder": Android's
+     * document pickers cannot browse another app's private cache directory, and a
+     * `file://` URI would throw `FileUriExposedException`. A scoped content URI for
+     * the file itself is both permitted and useful, so tapping the displayed path or
+     * the Open action launches whichever app can display JSON/CSV/text.
+     *
+     * Callers must respect the local-only setting before calling this: opening the
+     * file in another app is still handing it to another app, and this class does
+     * not read settings.
+     */
+    fun openIntent(written: Written): Intent = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(uriFor(written.file), written.mimeType)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 
     /**
@@ -74,14 +98,9 @@ class ExportStore @Inject constructor(
      * and this class does not read settings.
      */
     fun shareIntent(written: Written): Intent {
-        val uri: Uri = FileProvider.getUriForFile(
-            context,
-            context.packageName + ".fileprovider",
-            written.file,
-        )
         val send = Intent(Intent.ACTION_SEND).apply {
             type = written.mimeType
-            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_STREAM, uriFor(written.file))
             putExtra(Intent.EXTRA_SUBJECT, written.fileName)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
@@ -89,6 +108,12 @@ class ExportStore @Inject constructor(
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
     }
+
+    private fun uriFor(file: File): Uri = FileProvider.getUriForFile(
+        context,
+        context.packageName + ".fileprovider",
+        file,
+    )
 
     /** Deletes every export written so far. Offered in Settings as a data control. */
     fun clear(): Int {
