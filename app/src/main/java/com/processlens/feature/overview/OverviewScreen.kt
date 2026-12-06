@@ -44,7 +44,7 @@ import com.processlens.core.designsystem.Chip
 import com.processlens.core.designsystem.Dimens
 import com.processlens.core.designsystem.EmptyState
 import com.processlens.core.designsystem.EventRow
-import com.processlens.core.designsystem.GlassCard
+import com.processlens.core.designsystem.Panel
 import com.processlens.core.designsystem.IconTapTarget
 import com.processlens.core.designsystem.LineChart
 import com.processlens.core.designsystem.LoadingBlock
@@ -220,7 +220,7 @@ fun OverviewScreen(
 
             // ---- Trend ----
             if (state.cpuHistory.count { it != null } >= 2 || state.memoryHistory.size >= 2) {
-                GlassCard {
+                Panel {
                     SectionHeader(
                         title = "Recent trend",
                         subtitle = "Since this screen was opened",
@@ -265,7 +265,7 @@ fun OverviewScreen(
 
             // ---- Favourites ----
             if (state.favorites.isNotEmpty()) {
-                GlassCard {
+                Panel {
                     SectionHeader(
                         title = "Favourites",
                         trailing = { ActionText("All", onClick = onOpenFavorites) },
@@ -443,7 +443,7 @@ private fun MemoryCard(system: SystemState, onOpenMemory: () -> Unit) {
     val dark = ProcessLensTheme.isDark
     val memory = system.memory
 
-    GlassCard(onClick = onOpenMemory) {
+    Panel(onClick = onOpenMemory) {
         SectionHeader(
             title = "Memory",
             subtitle = Formatters.bytes(memory.availableBytes) + " available",
@@ -498,7 +498,7 @@ private fun RecentEventsCard(
     events: List<com.processlens.domain.model.InvestigationEvent>,
     onOpenInvestigate: () -> Unit,
 ) {
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "Recent events",
             subtitle = if (events.isEmpty()) null else "From your recorded investigations",
@@ -532,7 +532,7 @@ private fun CapabilitySummaryCard(
     onOpenAccess: () -> Unit,
 ) {
     val capabilities = state.capabilities ?: return
-    GlassCard(onClick = onOpenCapabilities) {
+    Panel(onClick = onOpenCapabilities) {
         SectionHeader(
             title = "What this device allows",
             subtitle = "Probed on this device, not assumed from the Android version",
@@ -568,7 +568,7 @@ private fun CapabilitySummaryCard(
 @Composable
 private fun OwnUsageCard(system: SystemState) {
     val own = system.ownUsage
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "ProcessLens itself",
             subtitle = "A monitor should not be the heaviest thing running",

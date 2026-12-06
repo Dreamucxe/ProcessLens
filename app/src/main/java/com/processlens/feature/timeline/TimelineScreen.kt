@@ -36,7 +36,7 @@ import com.processlens.core.designsystem.Dimens
 import com.processlens.core.designsystem.EmptyState
 import com.processlens.core.designsystem.EventRow
 import com.processlens.core.designsystem.ExpandableDetail
-import com.processlens.core.designsystem.GlassCard
+import com.processlens.core.designsystem.Panel
 import com.processlens.core.designsystem.LabelledChart
 import com.processlens.core.designsystem.ListRow
 import com.processlens.core.designsystem.LoadingBlock
@@ -127,7 +127,7 @@ fun TimelineScreen(
             RecordingFactsCard(investigation = investigation, series = state.series)
 
             if (state.series.isEmpty()) {
-                GlassCard {
+                Panel {
                     SectionHeader(title = "No samples")
                     Text(
                         "This recording stopped before its first sample was written.",
@@ -218,7 +218,7 @@ private fun ExportCard(
     onShare: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "Export this recording",
             subtitle = "Every stored sample and event, not just what is charted above",
@@ -327,7 +327,7 @@ private fun ExportCard(
 
 @Composable
 private fun RecordingFactsCard(investigation: Investigation, series: List<SeriesPoint>) {
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "The recording",
             subtitle = "Conditions under which these numbers were taken",
@@ -378,7 +378,7 @@ private fun ChartCard(
     val chart = state.chart
     val present = chart.count { it != null }
 
-    GlassCard {
+    Panel {
         SectionHeader(
             title = state.metric.label,
             subtitle = if (present == chart.size) {
@@ -413,7 +413,7 @@ private fun ChartCard(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            return@GlassCard
+            return@Panel
         }
 
         LabelledChart(
@@ -476,7 +476,7 @@ private fun ScrubCard(
     onOpenProcess: (String) -> Unit,
     onClose: () -> Unit,
 ) {
-    GlassCard {
+    Panel {
         SectionHeader(
             title = Formatters.clockTime(point.timestamp),
             subtitle = "Sample " + ((state.scrubIndex ?: 0) + 1) + " of " + state.series.size,
@@ -604,7 +604,7 @@ private fun ScrubCard(
  */
 @Composable
 private fun SummaryCard(summary: InvestigationSummary, onOpenApp: (String) -> Unit) {
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "What the recording shows",
             subtitle = "Derived from the samples above, recomputed on open",
@@ -725,7 +725,7 @@ private fun EventsCard(
     onSeverity: (EventSeverity) -> Unit,
     onSeek: (Long) -> Unit,
 ) {
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "Events",
             subtitle = if (state.events.isEmpty()) {
@@ -782,7 +782,7 @@ private fun EventsCard(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            return@GlassCard
+            return@Panel
         }
 
         if (state.visibleEvents.isEmpty()) {
@@ -798,7 +798,7 @@ private fun EventsCard(
                     )
                 },
             )
-            return@GlassCard
+            return@Panel
         }
 
         // Issue #3: this card lives inside a `verticalScroll` Column, so a plain

@@ -50,6 +50,48 @@ interface ElevatedShell {
 }
 
 /**
+ * The one script this app runs through a shell.
+ *
+ * Android denies `/proc/stat` to ordinary apps on most modern devices, and the
+ * denial does not lift when Shizuku is running — Shizuku lends the app a *shell*,
+ * not a new UID. So the counters have to be read by that shell. Frequency and
+ * thermal nodes are similarly hidden on some OEM kernels, and they are gathered
+ * in the same round-trip so a CPU refresh costs one process spawn rather than a
+ * dozen.
+ *
+ * The script is a constant: it takes no arguments, contains no user input, and
+ * only ever reads. It is still subject to the same allowlist discipline as every
+ * other diagnostic — the observer can select it but cannot alter it.
+ *
+ * `|` separates fields because an offline core has an empty
+ * `scaling_cur_freq`; whitespace splitting would shift the minimum and maximum
+ * into the wrong columns.
+ */
+private val CPU_SNAPSHOT_SCRIPT = """
+echo @@stat
+cat /proc/stat 2>/dev/null
+echo @@load
+cat /proc/loadavg 2>/dev/null
+echo @@freq
+for d in /sys/devices/system/cpu/cpu[0-9]*/cpufreq; do
+  [ -d "${'$'}d" ] || continue
+  c=${'$'}{d%/cpufreq}
+  c=${'$'}{c##*/cpu}
+  cur=${'$'}(cat "${'$'}d/scaling_cur_freq" 2>/dev/null)
+  min=${'$'}(cat "${'$'}d/cpuinfo_min_freq" 2>/dev/null)
+  max=${'$'}(cat "${'$'}d/cpuinfo_max_freq" 2>/dev/null)
+  echo "${'$'}c|${'$'}cur|${'$'}min|${'$'}max"
+done
+echo @@temp
+for z in /sys/class/thermal/thermal_zone*; do
+  [ -d "${'$'}z" ] || continue
+  t=${'$'}(cat "${'$'}z/type" 2>/dev/null)
+  v=${'$'}(cat "${'$'}z/temp" 2>/dev/null)
+  [ -n "${'$'}v" ] && echo "${'$'}t|${'$'}v"
+done
+""".trimIndent()
+
+/**
  * Guard list for elevated commands.
  *
  * Every command the app can issue is enumerated here. An observer cannot
@@ -71,6 +113,15 @@ sealed class DiagnosticCommand(val argv: List<String>, val description: String) 
     data object SystemCpuStat : DiagnosticCommand(
         listOf("cat", "/proc/stat"),
         "Read system CPU counters",
+    )
+
+    /**
+     * One read of every CPU metric a shell can reach: `/proc/stat`, load average,
+     * cpufreq nodes and thermal zones. Used by [ElevatedObserver.getCpuInfo].
+     */
+    data object CpuSnapshot : DiagnosticCommand(
+        listOf("sh", "-c", CPU_SNAPSHOT_SCRIPT),
+        "Read CPU counters, load, frequencies and thermal zones",
     )
 
     class ProcessStat(pid: Int) : DiagnosticCommand(
@@ -117,14 +168,20 @@ sealed class DiagnosticCommand(val argv: List<String>, val description: String) 
         "Read scheduled alarms",
     )
 
-    /** Per-process PSS as the platform itself computes it. */
+    /**
+     * Per-process PSS as the platform itself computes it.
+     *
+     * `-t 120` raises dumpsys' own service timeout; a busy device can spend
+     * longer than the default ten seconds walking every process, and a dump cut
+     * short is indistinguishable from a device with no PSS table.
+     */
     data object MemInfoDump : DiagnosticCommand(
-        listOf("dumpsys", "meminfo"),
+        listOf("dumpsys", "-t", "120", "meminfo"),
         "Read per-process memory",
     )
 
     class PackageMemInfo(packageName: String) : DiagnosticCommand(
-        listOf("dumpsys", "meminfo", packageName),
+        listOf("dumpsys", "-t", "120", "meminfo", packageName),
         "Read memory detail for $packageName",
     )
 

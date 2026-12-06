@@ -20,7 +20,7 @@ import com.processlens.core.designsystem.Chip
 import com.processlens.core.designsystem.Dimens
 import com.processlens.core.designsystem.EmptyState
 import com.processlens.core.designsystem.ExpandableDetail
-import com.processlens.core.designsystem.GlassCard
+import com.processlens.core.designsystem.Panel
 import com.processlens.core.designsystem.HairlineDivider
 import com.processlens.core.designsystem.ListRow
 import com.processlens.core.designsystem.NoticeBanner
@@ -113,7 +113,7 @@ private fun SummaryCard(
     state: FavoritesViewModel.State,
     onRemoveGone: () -> Unit,
 ) {
-    GlassCard {
+    Panel {
         SectionHeader(
             title = Formatters.count(state.entries.size, "pin"),
             subtitle = if (state.liveCount > 0) {
@@ -166,7 +166,7 @@ private fun TypeCard(
     onOpen: (Favorite) -> Unit,
     onRemove: (Favorite) -> Unit,
 ) {
-    GlassCard {
+    Panel {
         SectionHeader(
             title = type.label,
             subtitle = Formatters.count(entries.size, "pin"),

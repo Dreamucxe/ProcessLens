@@ -318,7 +318,9 @@ internal object DumpsysParsers {
             }
             val match = PSS_ROW.find(line) ?: continue
             val kb = match.groupValues[1].replace(",", "").toLongOrNull() ?: continue
-            val pid = match.groupValues[3].toIntOrNull() ?: continue
+            // Some OEM builds group the PID with the same thousands separator as
+            // the PSS column; treating "1,849" as unparseable would drop the row.
+            val pid = match.groupValues[3].replace(",", "").toIntOrNull() ?: continue
             out[pid] = kb * 1024L
         }
         return if (out.isEmpty()) {
@@ -442,7 +444,7 @@ internal object DumpsysParsers {
     private val SERVICE_RECORD = Regex("ServiceRecord\\{[^}]*?\\s(\\S+/\\S+)\\}")
     private val APP_PROCESS_RECORD = Regex("app=ProcessRecord\\{[^}]*?\\s(\\d+):")
     private val KEY_PROCESS_NAME = Regex("processName=(\\S+)")
-    private val PSS_ROW = Regex("^\\s*([\\d,]+)K:\\s+(\\S+)\\s+\\(pid\\s+(\\d+)")
+    private val PSS_ROW = Regex("^\\s*([\\d,]+)K:\\s+(\\S+)\\s+\\(pid\\s+([\\d,]+)")
     private val UID_POWER = Regex("^Uid\\s+(\\S+?):\\s+([\\d.]+)(?:\\s*\\((.*)\\))?")
     private val CAPACITY = Regex("Capacity:\\s*([\\d.]+).*?Computed drain:\\s*([\\d.]+)")
     private val DUMPSYS_UID = Regex("^u(\\d+)([ais])(\\d+)$")

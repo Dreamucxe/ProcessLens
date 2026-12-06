@@ -43,12 +43,13 @@ class CpuSampler {
      * Returns [Observed.Restricted] on the first call by design.
      */
     fun sampleSystem(current: Observed<CpuTimes>): Observed<Float> {
-        val now = (current as? Observed.Value)?.value
+        val observed = current as? Observed.Value
             ?: return when (current) {
                 is Observed.Restricted -> current
                 is Observed.Failed -> current
                 else -> Observed.Failed("No CPU counters")
             }
+        val now = observed.value
 
         val prev = previousSystem
         previousSystem = now
@@ -71,16 +72,17 @@ class CpuSampler {
                 null,
                 "Counters did not advance between samples.",
             )
-        return Observed.of(util, DataSource.PROC_FS, Precision.SAMPLED)
+        return Observed.of(util, observed.source, Precision.SAMPLED)
     }
 
     fun samplePerCore(current: Observed<List<CpuTimes>>): Observed<List<Float>> {
-        val now = (current as? Observed.Value)?.value
+        val observed = current as? Observed.Value
             ?: return when (current) {
                 is Observed.Restricted -> current
                 is Observed.Failed -> current
                 else -> Observed.Failed("No per-core counters")
             }
+        val now = observed.value
 
         val prev = previousPerCore
         previousPerCore = now
@@ -103,7 +105,7 @@ class CpuSampler {
                 "No core advanced its counters between samples.",
             )
         }
-        return Observed.of(values.map { it ?: 0f }, DataSource.PROC_FS, Precision.SAMPLED)
+        return Observed.of(values.map { it ?: 0f }, observed.source, Precision.SAMPLED)
     }
 
     /**
@@ -112,7 +114,12 @@ class CpuSampler {
      * reads as 200%. Divided by [coreCount] would understate a single-threaded
      * hot loop, which is exactly the case an investigation is looking for.
      */
-    fun sampleProcess(pid: Int, cpuJiffies: Long, nowElapsedMillis: Long): Observed<Float> {
+    fun sampleProcess(
+        pid: Int,
+        cpuJiffies: Long,
+        nowElapsedMillis: Long,
+        source: DataSource = DataSource.PROC_FS,
+    ): Observed<Float> {
         val prev = previousProcess.put(pid, ProcessCpuSample(cpuJiffies, nowElapsedMillis))
 
         if (prev == null) {
@@ -141,7 +148,7 @@ class CpuSampler {
         val percent = (cpuMillis.toFloat() / wallDeltaMillis.toFloat()) * 100f
         return Observed.of(
             percent.coerceIn(0f, 100f * coreCount),
-            DataSource.PROC_FS,
+            source,
             Precision.SAMPLED,
         )
     }

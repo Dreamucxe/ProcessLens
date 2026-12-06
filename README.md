@@ -9,7 +9,7 @@
 Watch what your phone is actually doing — processes, threads, CPU, memory, wake locks,
 network, battery — and record an investigation you can scrub back through afterwards.
 
-<a href="https://github.com/Dreamucxe/ProcessLens/releases/latest/download/ProcessLens.apk"><img src="https://img.shields.io/badge/%E2%AC%87%20Download%20ProcessLens.apk-3DDC84?style=for-the-badge&logo=android&logoColor=white&labelColor=1B1F29" alt="Download ProcessLens.apk" height="38"></a>
+<a href="https://github.com/Dreamucxe/ProcessLens/releases/latest/download/app-release.apk"><img src="https://img.shields.io/badge/%E2%AC%87%20Download%20ProcessLens.apk-3DDC84?style=for-the-badge&logo=android&logoColor=white&labelColor=1B1F29" alt="Download ProcessLens.apk" height="38"></a>
 
 <sub>Android 8.0 or newer · 12 MB · no account, no network permission ·
 [all releases](https://github.com/Dreamucxe/ProcessLens/releases)</sub>
@@ -17,7 +17,7 @@ network, battery — and record an investigation you can scrub back through afte
 ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4)
-![Tests](https://img.shields.io/badge/unit%20tests-396%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/unit%20tests-452%20passing-brightgreen)
 ![No network](https://img.shields.io/badge/INTERNET%20permission-none-informational)
 
 </div>
@@ -59,8 +59,9 @@ exposes them, load average, thermal zones.
 
 **Inspect** — the full process list with sorting and filtering, then per-process detail:
 state, UID, start time, CPU time, threads, and the parent/child tree. Installed apps with
-their components, requested permissions and grant state, and which of their services are
-running right now.
+their components, requested permissions and grant state, which of their services are
+running right now, and the PSS memory each package currently holds — summed across its
+`pkg:remote` processes rather than guessed from a single row.
 
 **Investigate** — start a recording, use your phone normally, then stop. ProcessLens
 samples throughout and gives you a timeline of colour-dotted events: resource spikes
@@ -137,7 +138,7 @@ this repository.
 ## Tests
 
 ```bash
-./gradlew testDebugUnitTest          # 396 JVM tests
+./gradlew testDebugUnitTest          # 452 JVM tests
 ./gradlew connectedDebugAndroidTest  # 90 instrumented tests, needs a device
 ```
 

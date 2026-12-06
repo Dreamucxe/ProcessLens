@@ -42,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -68,14 +67,18 @@ import com.processlens.domain.model.EventSeverity
  */
 
 /**
- * The glass card (Section 3).
+ * The flat panel (Section 3).
  *
- * Built from a translucent fill over the canvas plus a hairline top-edge highlight,
- * which is what actually reads as glass — the eye reads the bright edge, not the
- * blur. See [GlassSpec] for why real blur is not used.
+ * An opaque fill and one solid hairline border. No translucent layer, no
+ * light-catching gradient and no shadow: the border is what separates the panel
+ * from the canvas, and it does that at every font scale and in both themes
+ * without depending on a background colour showing through.
+ *
+ * This is the only card primitive in the app. Keeping one component means a
+ * design change is one edit rather than a hunt through eleven screens.
  */
 @Composable
-fun GlassCard(
+fun Panel(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(Radii.card),
     onClick: (() -> Unit)? = null,
@@ -83,51 +86,30 @@ fun GlassCard(
         androidx.compose.foundation.layout.PaddingValues(Dimens.cardPadding),
     content: @Composable ColumnScopeAlias.() -> Unit,
 ) {
-    val glass = ProcessLensTheme.glass
-    val dark = ProcessLensTheme.isDark
     val scheme = MaterialTheme.colorScheme
-
-    val fill = if (glass.enabled) {
-        scheme.surface.copy(alpha = glass.fillAlpha)
-    } else {
+    val fill = if (ProcessLensTheme.isDark) {
         scheme.surfaceContainer
-    }
-
-    // The highlight runs top-to-transparent over roughly the first third: a light
-    // source above the card, which is where every physical glass panel gets its
-    // sheen. Bottom-lighting looks synthetic.
-    val highlight = if (glass.enabled) {
-        Brush.verticalGradient(
-            0f to (if (dark) Color.White else Color.White).copy(alpha = glass.highlightAlpha),
-            0.35f to Color.Transparent,
-        )
     } else {
-        null
+        scheme.surfaceContainerLowest
     }
-
-    val base = Modifier
-        .clip(shape)
-        .background(fill, shape)
-        .then(
-            if (highlight != null) Modifier.background(highlight, shape) else Modifier,
-        )
 
     Surface(
         modifier = modifier
-            .then(base)
+            // Clip before the click indication so the ripple follows the panel
+            // outline instead of spilling into the square corners.
+            .clip(shape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
-        color = Color.Transparent,
+        color = fill,
         shape = shape,
-        border = BorderStroke(
-            Dimens.hairline,
-            scheme.outlineVariant.copy(alpha = if (glass.enabled) glass.borderAlpha else 1f),
-        ),
+        border = BorderStroke(Dimens.hairline, scheme.outline),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
     ) {
         Column(modifier = Modifier.padding(contentPadding), content = content)
     }
 }
 
-/** Alias so [GlassCard]'s content slot reads naturally without importing ColumnScope. */
+/** Alias so [Panel]'s content slot reads naturally without importing ColumnScope. */
 typealias ColumnScopeAlias = androidx.compose.foundation.layout.ColumnScope
 
 /**
@@ -170,7 +152,7 @@ fun StatTile(
         caption?.let { append(", "); append(it) }
     }
 
-    GlassCard(
+    Panel(
         modifier = modifier.semantics(mergeDescendants = true) { contentDescription = description },
         shape = RoundedCornerShape(Radii.tile),
         onClick = onClick,
@@ -406,7 +388,7 @@ fun AvailabilityBadge(availability: Availability, modifier: Modifier = Modifier)
         modifier = modifier,
         icon = icon,
         color = color,
-        containerColor = color.copy(alpha = 0.14f),
+        containerColor = color.flatTint(MaterialTheme.colorScheme.surface, dark),
     )
 }
 
@@ -419,7 +401,7 @@ fun SeverityBadge(severity: EventSeverity, modifier: Modifier = Modifier) {
         modifier = modifier,
         icon = severity.icon(),
         color = color,
-        containerColor = color.copy(alpha = 0.14f),
+        containerColor = color.flatTint(MaterialTheme.colorScheme.surface, dark),
     )
 }
 
@@ -442,19 +424,15 @@ fun TimelineDot(
     modifier: Modifier = Modifier,
     size: androidx.compose.ui.unit.Dp = Dimens.timelineDot,
 ) {
-    val color = severity.color(ProcessLensTheme.isDark)
+    val dark = ProcessLensTheme.isDark
+    val color = severity.color(dark)
     val filled = severity == EventSeverity.CRITICAL || severity == EventSeverity.WARNING
     Box(
         modifier = modifier
             .size(size)
             .clip(RoundedCornerShape(50))
-            .background(if (filled) color else Color.Transparent)
-            .then(
-                if (!filled) {
-                    Modifier.background(color.copy(alpha = 0.18f))
-                } else {
-                    Modifier
-                },
+            .background(
+                if (filled) color else color.flatTint(MaterialTheme.colorScheme.surface, dark),
             ),
         contentAlignment = Alignment.Center,
     ) {
@@ -589,14 +567,15 @@ fun NoticeBanner(
     detail: String? = null,
     action: @Composable (() -> Unit)? = null,
 ) {
-    val color = severity.color(ProcessLensTheme.isDark)
+    val dark = ProcessLensTheme.isDark
+    val color = severity.color(dark)
     val scheme = MaterialTheme.colorScheme
 
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(Radii.tile))
-            .background(color.copy(alpha = 0.10f))
+            .background(color.flatTint(scheme.surface, dark))
             .padding(12.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {

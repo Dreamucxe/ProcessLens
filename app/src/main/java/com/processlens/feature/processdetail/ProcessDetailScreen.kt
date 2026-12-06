@@ -36,7 +36,7 @@ import com.processlens.core.designsystem.Chip
 import com.processlens.core.designsystem.DetailRow
 import com.processlens.core.designsystem.Dimens
 import com.processlens.core.designsystem.ExpandableDetail
-import com.processlens.core.designsystem.GlassCard
+import com.processlens.core.designsystem.Panel
 import com.processlens.core.designsystem.IconTapTarget
 import com.processlens.core.designsystem.LabelledChart
 import com.processlens.core.designsystem.ListRow
@@ -143,7 +143,7 @@ fun ProcessDetailScreen(
 
 @Composable
 private fun MetricsCard(process: ProcessInfo, state: ProcessDetailViewModel.State) {
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "Live metrics",
             subtitle = "Sampled every two seconds while this screen is open",
@@ -203,7 +203,7 @@ private fun MetricsCard(process: ProcessInfo, state: ProcessDetailViewModel.Stat
 
 @Composable
 private fun IdentityCard(process: ProcessInfo) {
-    GlassCard {
+    Panel {
         SectionHeader(title = "Identity")
         DetailRow(label = "Process name", value = process.processName, monospace = true)
         ObservedRow(label = "PID", observed = process.pid, monospace = true) { it.toString() }
@@ -235,7 +235,7 @@ private fun IdentityCard(process: ProcessInfo) {
 @Composable
 private fun TrendCard(state: ProcessDetailViewModel.State) {
     val readableCpu = state.cpuHistory.count { it != null }
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "Since you opened this screen",
             subtitle = Formatters.count(state.cpuHistory.size, "sample", "samples"),
@@ -278,7 +278,7 @@ private fun ThreadsCard(state: ProcessDetailViewModel.State, onOpenThreads: (Int
     val threads = state.threads ?: return
     val pid = state.process?.pid?.valueOrNull
 
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "Threads",
             trailing = {
@@ -346,7 +346,7 @@ private fun ActionsCard(
     onOpenInvestigate: () -> Unit,
     onOpenSystemInfo: (String) -> Unit,
 ) {
-    GlassCard {
+    Panel {
         SectionHeader(title = "Actions")
 
         process.packageName?.let { pkg ->

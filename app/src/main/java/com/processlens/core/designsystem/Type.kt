@@ -120,25 +120,26 @@ val MetricSmallStyle = TextStyle(
 )
 
 /**
- * Corner radii (Section 3: "rounded stat tiles", "glass cards").
+ * Corner radii (Section 3).
  *
- * Generous but not pill-shaped. A 20dp card corner next to a 12dp inner chip
- * creates the nested-radius look premium interfaces use; making both 20dp makes
- * the inner element look like it is bulging out of the card.
+ * Tight rather than soft. The flat panels are separated by a 1dp border, so a
+ * large corner would compete with the line instead of completing it; 12dp on a
+ * card and 8dp on an inner chip reads as a machined instrument panel. Bars keep
+ * a small radius only so their ends do not look clipped.
  */
 val ProcessLensShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(28.dp),
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(10.dp),
+    large = RoundedCornerShape(12.dp),
+    extraLarge = RoundedCornerShape(20.dp),
 )
 
 object Radii {
-    val card = 20.dp
-    val tile = 18.dp
-    val chip = 10.dp
-    val sheet = 28.dp
-    val badge = 6.dp
-    val bar = 4.dp
+    val card = 12.dp
+    val tile = 10.dp
+    val chip = 8.dp
+    val sheet = 20.dp
+    val badge = 4.dp
+    val bar = 3.dp
 }

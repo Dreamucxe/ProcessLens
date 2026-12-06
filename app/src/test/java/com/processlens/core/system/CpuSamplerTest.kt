@@ -68,6 +68,41 @@ class CpuSamplerTest {
     }
 
     @Test
+    fun `a sampled figure keeps the source it was read from`() {
+        // Shizuku and root read the same counters through a shell. Tagging the
+        // derived percentage as /proc would tell the UI it came from a direct read
+        // the app never managed to perform.
+        val shell = DataSource.SHELL_SHIZUKU
+        sampler.sampleSystem(
+            Observed.of(
+                CpuTimes("cpu", 100, 0, 0, 100, 0, 0, 0, 0),
+                shell,
+            ),
+        )
+        val second = sampler.sampleSystem(
+            Observed.of(
+                CpuTimes("cpu", 200, 0, 0, 200, 0, 0, 0, 0),
+                shell,
+            ),
+        )
+
+        assertEquals(DataSource.SHELL_SHIZUKU, (second as Observed.Value).source)
+    }
+
+    @Test
+    fun `per-process figures can carry a shell source`() {
+        sampler.sampleProcess(pid = 7, cpuJiffies = 0L, nowElapsedMillis = 0L, source = DataSource.SHELL_ROOT)
+        val second = sampler.sampleProcess(
+            pid = 7,
+            cpuJiffies = 100L,
+            nowElapsedMillis = 1_000L,
+            source = DataSource.SHELL_ROOT,
+        )
+
+        assertEquals(DataSource.SHELL_ROOT, (second as Observed.Value).source)
+    }
+
+    @Test
     fun `counters that did not advance yield no figure`() {
         sampler.sampleSystem(times(active = 100, idle = 100))
         val second = sampler.sampleSystem(times(active = 100, idle = 100))

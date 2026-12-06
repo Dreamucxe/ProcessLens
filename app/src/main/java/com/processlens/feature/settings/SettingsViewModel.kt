@@ -138,8 +138,6 @@ class SettingsViewModel @Inject constructor(
 
     fun setDynamicColor(value: Boolean) = edit { it.copy(useDynamicColor = value) }
 
-    fun setGlass(value: Boolean) = edit { it.copy(glassEffectEnabled = value) }
-
     fun setAnimationIntensity(value: AnimationIntensity) =
         edit { it.copy(animationIntensity = value) }
 

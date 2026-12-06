@@ -16,8 +16,8 @@ android {
         applicationId = "com.processlens"
         minSdk = 26
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.3"
+        versionCode = 4
+        versionName = "1.4"
         testInstrumentationRunner = "com.processlens.HiltTestRunner"
 
         // Room exports its schemas here so migrations can be tested against the

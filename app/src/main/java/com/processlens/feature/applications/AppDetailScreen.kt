@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -34,7 +35,7 @@ import com.processlens.core.designsystem.DetailRow
 import com.processlens.core.designsystem.Dimens
 import com.processlens.core.designsystem.EmptyState
 import com.processlens.core.designsystem.ExpandableDetail
-import com.processlens.core.designsystem.GlassCard
+import com.processlens.core.designsystem.Panel
 import com.processlens.core.designsystem.IconTapTarget
 import com.processlens.core.designsystem.ListRow
 import com.processlens.core.designsystem.LoadingBlock
@@ -174,7 +175,7 @@ private fun OverviewTab(
     val profile = state.profile ?: return
     val app = profile.app
 
-    GlassCard {
+    Panel {
         SectionHeader(
             title = if (profile.isRunning) "Running" else "Not running",
             subtitle = if (profile.isRunning) {
@@ -202,7 +203,7 @@ private fun OverviewTab(
     }
 
     if (profile.runningProcesses.isNotEmpty()) {
-        GlassCard {
+        Panel {
             SectionHeader(title = "Processes")
             profile.runningProcesses.forEach { process ->
                 ListRow(
@@ -216,12 +217,21 @@ private fun OverviewTab(
                     },
                     onClick = { onOpenProcess(process.id) },
                     trailing = {
-                        Text(
-                            process.cpuPercent.valueOrNull
-                                ?.let { Formatters.percentValue(it) } ?: "—",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                process.cpuPercent.valueOrNull
+                                    ?.let { Formatters.percentValue(it) } ?: "—",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            process.memoryBytes.valueOrNull?.let {
+                                Text(
+                                    Formatters.bytes(it),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
                     },
                 )
             }
@@ -229,7 +239,7 @@ private fun OverviewTab(
     }
 
     // ---- Package facts ----
-    GlassCard {
+    Panel {
         SectionHeader(title = "Package", subtitle = "From the package manager")
         DetailRow(label = "Package", value = app.packageName, monospace = true)
         DetailRow(label = "Version", value = app.versionName ?: "Not declared")
@@ -248,7 +258,7 @@ private fun OverviewTab(
     }
 
     // ---- Usage ----
-    GlassCard {
+    Panel {
         SectionHeader(title = "Recent use", subtitle = "From UsageStatsManager")
         when (val usage = profile.usage) {
             is Observed.Value -> {
@@ -278,7 +288,7 @@ private fun OverviewTab(
     }
 
     // ---- Network ----
-    GlassCard {
+    Panel {
         SectionHeader(title = "Network, last 24 hours", subtitle = "From NetworkStatsManager")
         when (val net = profile.networkUsage) {
             is Observed.Value -> {
@@ -306,7 +316,7 @@ private fun OverviewTab(
     HistoryCard(history = state.history)
 
     // ---- Actions ----
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "Actions",
             subtitle = "ProcessLens observes; the platform acts",
@@ -337,7 +347,7 @@ private fun OverviewTab(
  */
 @Composable
 private fun HistoryCard(history: ObservationHistory?) {
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "What ProcessLens has observed",
             subtitle = "Recorded by this app, not reported by Android",
@@ -350,7 +360,7 @@ private fun HistoryCard(history: ObservationHistory?) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            return@GlassCard
+            return@Panel
         }
 
         DetailRow(
@@ -427,14 +437,14 @@ private fun PermissionsTab(
         return
     }
     if (permissions !is Observed.Value) {
-        GlassCard {
+        Panel {
             NotAvailable(observed = permissions, what = "Permissions")
         }
         return
     }
     val list = permissions.value
     if (list.isEmpty()) {
-        GlassCard {
+        Panel {
             SectionHeader(title = "No permissions")
             Text(
                 "This package declares no permissions at all.",
@@ -448,7 +458,7 @@ private fun PermissionsTab(
     val dangerous = list.filter { it.isDangerous }
     val granted = dangerous.count { it.grant == PermissionGrant.GRANTED }
 
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "Runtime permissions",
             subtitle = granted.toString() + " of " +
@@ -478,7 +488,7 @@ private fun PermissionsTab(
 
     val others = list.filterNot { it.isDangerous }
     if (others.isNotEmpty()) {
-        GlassCard {
+        Panel {
             SectionHeader(
                 title = "Other declared permissions",
                 subtitle = Formatters.count(others.size, "permission") +
@@ -534,14 +544,14 @@ private fun ComponentsTab(state: AppDetailViewModel.State) {
         return
     }
     if (components !is Observed.Value) {
-        GlassCard {
+        Panel {
             NotAvailable(observed = components, what = "Components")
         }
         return
     }
     val value = components.value
 
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "Declared components",
             subtitle = Formatters.count(value.total, "component") + " in the manifest",
@@ -570,7 +580,7 @@ private fun ComponentsTab(state: AppDetailViewModel.State) {
 @Composable
 private fun ComponentGroup(title: String, entries: List<ComponentEntry>) {
     if (entries.isEmpty()) return
-    GlassCard {
+    Panel {
         SectionHeader(title = title, subtitle = Formatters.count(entries.size, "declared"))
         entries.sortedBy { it.simpleName }.forEach { entry ->
             ListRow(
@@ -618,7 +628,7 @@ private fun ServicesTab(services: Observed<List<ServiceInfo>>?) {
         return
     }
     if (services !is Observed.Value) {
-        GlassCard {
+        Panel {
             NotAvailable(observed = services, what = "Running services")
             Spacer(Modifier.height(8.dp))
             Text(
@@ -633,7 +643,7 @@ private fun ServicesTab(services: Observed<List<ServiceInfo>>?) {
     }
 
     val list = services.value
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "Running services",
             subtitle = if (list.isEmpty()) {

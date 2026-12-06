@@ -23,7 +23,7 @@ import com.processlens.core.designsystem.Chip
 import com.processlens.core.designsystem.DetailRow
 import com.processlens.core.designsystem.Dimens
 import com.processlens.core.designsystem.ExpandableDetail
-import com.processlens.core.designsystem.GlassCard
+import com.processlens.core.designsystem.Panel
 import com.processlens.core.designsystem.HairlineDivider
 import com.processlens.core.designsystem.LoadingBlock
 import com.processlens.core.designsystem.NoticeBanner
@@ -95,7 +95,7 @@ fun CapabilitiesScreen(
 
             val groups = state.visible
             if (groups.isEmpty()) {
-                GlassCard {
+                Panel {
                     Text(
                         "No capability matches that filter.",
                         style = MaterialTheme.typography.bodyMedium,
@@ -123,7 +123,7 @@ private fun SummaryCard(
     capabilities: SystemCapabilities,
     state: CapabilitiesViewModel.State,
 ) {
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "What this device exposes",
             subtitle = Formatters.count(capabilities.statuses.size, "capability", "capabilities") +
@@ -204,7 +204,7 @@ private fun FilterCard(
     onGroup: (CapabilityGroup?) -> Unit,
     onAvailability: (Availability?) -> Unit,
 ) {
-    GlassCard {
+    Panel {
         Text("Show", style = MaterialTheme.typography.labelLarge)
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -257,7 +257,7 @@ private fun FilterCard(
 
 @Composable
 private fun GroupCard(group: CapabilityGroup, rows: List<CapabilityStatus>) {
-    GlassCard {
+    Panel {
         SectionHeader(
             title = group.displayName,
             subtitle = rows.count { it.isUsable }.toString() + " of " + rows.size + " usable",
@@ -336,7 +336,7 @@ private fun UnlockCard(capabilities: SystemCapabilities, onOpenAccess: () -> Uni
         required != null && !(current satisfies required)
     }
 
-    GlassCard {
+    Panel {
         SectionHeader(title = "Access level")
         if (unlockable.isEmpty()) {
             Text(
@@ -385,7 +385,7 @@ private fun UnlockCard(capabilities: SystemCapabilities, onOpenAccess: () -> Uni
 @Composable
 private fun DeviceCard(state: CapabilitiesViewModel.State) {
     val device = state.device ?: return
-    GlassCard {
+    Panel {
         SectionHeader(title = "This device", subtitle = "What the probe ran against")
         DetailRow(label = "Model", value = device.manufacturer + " " + device.model)
         DetailRow(label = "Device", value = device.device, monospace = true)

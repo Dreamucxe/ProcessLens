@@ -31,7 +31,7 @@ import com.processlens.core.designsystem.Chip
 import com.processlens.core.designsystem.Dimens
 import com.processlens.core.designsystem.EmptyState
 import com.processlens.core.designsystem.ExpandableDetail
-import com.processlens.core.designsystem.GlassCard
+import com.processlens.core.designsystem.Panel
 import com.processlens.core.designsystem.HairlineDivider
 import com.processlens.core.designsystem.LabelledChart
 import com.processlens.core.designsystem.ListRow
@@ -138,7 +138,7 @@ private fun SelectionCard(
     onPick: (Side) -> Unit,
     onClear: () -> Unit,
 ) {
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "Choose two",
             subtitle = Formatters.count(state.available.size, "finished recording") +
@@ -185,7 +185,7 @@ private fun SelectionRow(
  */
 @Composable
 private fun VerdictCard(verdict: CompareViewModel.Comparability) {
-    GlassCard {
+    Panel {
         SectionHeader(title = verdict.label)
         Text(
             verdict.detail,
@@ -209,7 +209,7 @@ private fun ChartsCard(state: CompareViewModel.State) {
     val right = state.rightChart
     if (left.none { it != null } && right.none { it != null }) return
 
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "CPU over each recording",
             subtitle = "Both on a 0–100% scale, so their shapes are comparable",
@@ -252,7 +252,7 @@ private fun ChartsCard(state: CompareViewModel.State) {
 
 @Composable
 private fun TableCard(state: CompareViewModel.State) {
-    GlassCard {
+    Panel {
         SectionHeader(title = "Side by side")
 
         Row(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {

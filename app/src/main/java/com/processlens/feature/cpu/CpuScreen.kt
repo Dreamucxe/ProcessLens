@@ -27,7 +27,7 @@ import com.processlens.core.designsystem.Chip
 import com.processlens.core.designsystem.CoreBars
 import com.processlens.core.designsystem.DetailRow
 import com.processlens.core.designsystem.Dimens
-import com.processlens.core.designsystem.GlassCard
+import com.processlens.core.designsystem.Panel
 import com.processlens.core.designsystem.IconTapTarget
 import com.processlens.core.designsystem.LabelledChart
 import com.processlens.core.designsystem.LoadingBlock
@@ -97,7 +97,7 @@ fun CpuScreen(
             }
 
             // ---- Overall ----
-            GlassCard {
+            Panel {
                 SectionHeader(
                     title = "Overall utilisation",
                     subtitle = "Share of all cores combined",
@@ -135,10 +135,10 @@ fun CpuScreen(
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "From Android 8 onward most devices deny apps access to " +
-                            "/proc/stat, which is the only source of whole-system CPU time. " +
-                            "ProcessLens can still read its own CPU use, and per-process " +
-                            "figures where they are exposed.",
+                        "Android denies apps direct access to /proc/stat on most devices. " +
+                            "Shizuku or root lets ProcessLens read the same counters through " +
+                            "a shell, so grant access on the Access screen to see whole-system " +
+                            "CPU usage here.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -147,7 +147,7 @@ fun CpuScreen(
 
             // ---- Trend ----
             if (state.history.count { it != null } >= 2) {
-                GlassCard {
+                Panel {
                     SectionHeader(title = "Trend")
                     LabelledChart(
                         values = state.history,
@@ -159,7 +159,7 @@ fun CpuScreen(
             }
 
             // ---- Per core ----
-            GlassCard {
+            Panel {
                 SectionHeader(
                     title = "Per core",
                     subtitle = Formatters.count(cpu.coreCount, "core", "cores") + " reported",
@@ -185,10 +185,10 @@ fun CpuScreen(
             }
 
             // ---- Frequencies ----
-            GlassCard {
+            Panel {
                 SectionHeader(
                     title = "Clock speeds",
-                    subtitle = "Read from /sys, which is usually world-readable",
+                    subtitle = "Read from /sys through the active access level",
                 )
                 val frequencies = cpu.frequenciesKHz.valueOrNull
                 if (frequencies != null && frequencies.isNotEmpty()) {
@@ -241,7 +241,7 @@ fun CpuScreen(
             }
 
             // ---- Load average and temperature ----
-            GlassCard {
+            Panel {
                 SectionHeader(title = "Kernel counters")
                 val load = cpu.loadAverage.valueOrNull
                 if (load != null) {
@@ -277,7 +277,7 @@ fun CpuScreen(
             }
 
             // ---- Top consumers ----
-            GlassCard(onClick = onOpenProcesses) {
+            Panel(onClick = onOpenProcesses) {
                 SectionHeader(
                     title = "Heaviest processes",
                     subtitle = if (state.topConsumers.isEmpty()) {

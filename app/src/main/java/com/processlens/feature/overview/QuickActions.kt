@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.processlens.core.designsystem.Dimens
 import com.processlens.core.designsystem.ProcessLensTheme
 import com.processlens.core.designsystem.Radii
+import com.processlens.core.designsystem.readableForeground
 
 /**
  * Dashboard quick actions (Section 32).
@@ -151,8 +152,8 @@ private fun InvestigationAction(isRecording: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(accent.container, shape)
-            .border(Dimens.hairline, accent.base.copy(alpha = 0.45f), shape)
+            .background(if (dark) accent.container else accent.containerLight, shape)
+            .border(Dimens.hairline, accent.base, shape)
             .clickable(onClick = onClick)
             .heightIn(min = Dimens.minTouchTarget)
             .padding(horizontal = 14.dp, vertical = 13.dp)
@@ -162,15 +163,15 @@ private fun InvestigationAction(isRecording: Boolean, onClick: () -> Unit) {
         Box(
             modifier = Modifier
                 .size(38.dp)
-                .clip(RoundedCornerShape(13.dp))
-                .background(accent.base.copy(alpha = if (dark) 0.30f else 0.20f)),
+                .clip(RoundedCornerShape(Radii.chip))
+                .background(accent.base),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 Icons.Outlined.CenterFocusStrong,
                 contentDescription = null,
                 modifier = Modifier.size(Dimens.iconLarge),
-                tint = if (dark) accent.onDarkText else accent.onLightText,
+                tint = accent.base.readableForeground(),
             )
         }
         Spacer(Modifier.width(12.dp))
@@ -224,14 +225,14 @@ private fun QuickActionTile(action: QuickAction, modifier: Modifier = Modifier) 
         Box(
             modifier = Modifier
                 .size(46.dp)
-                .clip(RoundedCornerShape(15.dp))
+                .clip(RoundedCornerShape(Radii.chip))
                 .background(
                     if (dark) scheme.surfaceContainerHigh else scheme.surfaceContainer,
                 )
                 .border(
                     Dimens.hairline,
-                    scheme.outlineVariant.copy(alpha = 0.6f),
-                    RoundedCornerShape(15.dp),
+                    scheme.outline,
+                    RoundedCornerShape(Radii.chip),
                 ),
             contentAlignment = Alignment.Center,
         ) {

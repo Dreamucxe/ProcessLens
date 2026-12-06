@@ -55,14 +55,11 @@ fun ProcessLensBottomBar(
     isRecording: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val glass = ProcessLensTheme.glass
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(
-                if (glass.enabled) scheme.surface.copy(alpha = 0.92f) else scheme.surfaceContainer,
-            ),
+            .background(scheme.surfaceContainerLow),
     ) {
         // Hairline above the bar, so it separates from a scrolling list without a
         // shadow (shadows on a near-black canvas are invisible anyway).
@@ -237,7 +234,13 @@ fun ProcessLensRail(
                         )
                         .then(
                             if (selected && !destination.isCentre) {
-                                Modifier.background(accent.container)
+                                Modifier.background(
+                                    if (ProcessLensTheme.isDark) {
+                                        accent.container
+                                    } else {
+                                        accent.containerLight
+                                    },
+                                )
                             } else {
                                 Modifier
                             },

@@ -129,10 +129,10 @@ class CompositeSystemObserver @Inject constructor(
 
     private suspend fun resolve(): SystemObserver {
         if (allowRoot && root.isAvailable()) {
-            return ElevatedObserver(root, standard, packages, rootSampler)
+            return ElevatedObserver(root, standard, packages, rootSampler, samplingPolicy)
         }
         if (allowShizuku && shizuku.isAvailable()) {
-            return ElevatedObserver(shizuku, standard, packages, shizukuSampler)
+            return ElevatedObserver(shizuku, standard, packages, shizukuSampler, samplingPolicy)
         }
         return standard
     }

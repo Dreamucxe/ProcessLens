@@ -178,8 +178,13 @@ class CapabilityDetector @Inject constructor(
                 )
             }
             else -> put(
-                Capability.CPU_FREQUENCY, Availability.UNAVAILABLE,
-                "This kernel does not expose cpufreq nodes to applications.",
+                Capability.CPU_FREQUENCY,
+                if (access != AccessLevel.NORMAL) Availability.FULL else Availability.UNAVAILABLE,
+                if (access != AccessLevel.NORMAL) {
+                    "Read through the elevated shell."
+                } else {
+                    "This kernel does not expose cpufreq nodes to applications."
+                },
                 unlockedBy = elevatedFallback,
                 probeDetail = probeText(freqProbe),
             )
@@ -191,8 +196,13 @@ class CapabilityDetector @Inject constructor(
                 "Read from /proc/loadavg.",
             )
             else -> put(
-                Capability.LOAD_AVERAGE, Availability.UNAVAILABLE,
-                "/proc/loadavg is not readable on this device.",
+                Capability.LOAD_AVERAGE,
+                if (access != AccessLevel.NORMAL) Availability.FULL else Availability.UNAVAILABLE,
+                if (access != AccessLevel.NORMAL) {
+                    "Read through the elevated shell."
+                } else {
+                    "/proc/loadavg is not readable on this device."
+                },
                 unlockedBy = elevatedFallback,
                 probeDetail = probeText(loadProbe),
             )
@@ -205,9 +215,15 @@ class CapabilityDetector @Inject constructor(
                 probeDetail = "thermal zone readable",
             )
             else -> put(
-                Capability.CPU_TEMPERATURE, Availability.UNAVAILABLE,
-                "No CPU thermal zone is readable on this device. Battery temperature " +
-                    "is reported separately and is usually available.",
+                Capability.CPU_TEMPERATURE,
+                if (access != AccessLevel.NORMAL) Availability.FULL else Availability.UNAVAILABLE,
+                if (access != AccessLevel.NORMAL) {
+                    "Read through the elevated shell."
+                } else {
+                    "No CPU thermal zone is readable on this device. Battery temperature " +
+                        "is reported separately and is usually available."
+                },
+                unlockedBy = elevatedFallback,
                 probeDetail = probeText(tempProbe),
             )
         }

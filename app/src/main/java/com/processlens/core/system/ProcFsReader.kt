@@ -95,43 +95,11 @@ class ProcFsReader(
         }
     }
 
-    /**
-     * `cpu  user nice system idle iowait irq softirq steal guest guest_nice`
-     * Fields after `steal` are absent on older kernels, so parsing tolerates a
-     * short line rather than rejecting it.
-     */
-    private fun parseCpuLine(line: String): CpuTimes? {
-        val parts = line.trim().split(WHITESPACE)
-        if (parts.size < 5) return null
-        val name = parts[0]
-        val nums = parts.drop(1).mapNotNull { it.toLongOrNull() }
-        if (nums.size < 4) return null
-        return CpuTimes(
-            name = name,
-            user = nums.getOrElse(0) { 0 },
-            nice = nums.getOrElse(1) { 0 },
-            system = nums.getOrElse(2) { 0 },
-            idle = nums.getOrElse(3) { 0 },
-            iowait = nums.getOrElse(4) { 0 },
-            irq = nums.getOrElse(5) { 0 },
-            softirq = nums.getOrElse(6) { 0 },
-            steal = nums.getOrElse(7) { 0 },
-        )
-    }
-
     fun readLoadAverage(): Observed<LoadAverage> = sessionMemo(METRIC_LOADAVG) {
         when (val line = readFirstLine(File(root, "loadavg"))) {
-            is Observed.Value -> {
-                val p = line.value.trim().split(WHITESPACE)
-                val one = p.getOrNull(0)?.toFloatOrNull()
-                val five = p.getOrNull(1)?.toFloatOrNull()
-                val fifteen = p.getOrNull(2)?.toFloatOrNull()
-                if (one == null || five == null || fifteen == null) {
-                    Observed.Failed("Could not parse /proc/loadavg")
-                } else {
-                    Observed.of(LoadAverage(one, five, fifteen), DataSource.PROC_FS)
-                }
-            }
+            is Observed.Value -> parseLoadAverageLine(line.value)
+                ?.let { Observed.of(it, DataSource.PROC_FS) }
+                ?: Observed.Failed("Could not parse /proc/loadavg")
             is Observed.Restricted -> line
             is Observed.Failed -> line
         }
@@ -221,6 +189,87 @@ class ProcFsReader(
         const val METRIC_PROC_LISTING = "/proc process listing"
         const val METRIC_CPUFREQ = "/sys cpufreq nodes"
         const val METRIC_THERMAL = "/sys thermal zones"
+
+        /**
+         * `cpu  user nice system idle iowait irq softirq steal guest guest_nice`
+         * Fields after `steal` are absent on older kernels, so parsing tolerates a
+         * short line rather than rejecting it.
+         *
+         * On the companion because [ElevatedObserver] parses the same text after a
+         * shell `cat`; a second copy here would be a second place to drift.
+         */
+        fun parseCpuLine(line: String): CpuTimes? {
+            val parts = line.trim().split(WHITESPACE)
+            if (parts.size < 5) return null
+            val name = parts[0]
+            val nums = parts.drop(1).mapNotNull { it.toLongOrNull() }
+            if (nums.size < 4) return null
+            return CpuTimes(
+                name = name,
+                user = nums.getOrElse(0) { 0 },
+                nice = nums.getOrElse(1) { 0 },
+                system = nums.getOrElse(2) { 0 },
+                idle = nums.getOrElse(3) { 0 },
+                iowait = nums.getOrElse(4) { 0 },
+                irq = nums.getOrElse(5) { 0 },
+                softirq = nums.getOrElse(6) { 0 },
+                steal = nums.getOrElse(7) { 0 },
+            )
+        }
+
+        /**
+         * Every `cpu`/`cpuN` line in a `/proc/stat` body, in file order. Used when
+         * the whole file arrives as one string from an elevated shell.
+         */
+        fun parseCpuStatLines(text: String): List<CpuTimes> = text.lineSequence()
+            // The aggregate line is "cpu  …" (a space after the name); per-core
+            // lines are "cpu0 …", "cpu10 …". Requiring a digit alone would drop
+            // the aggregate and leave the CPU screen with no overall figure.
+            .filter { line ->
+                line.startsWith("cpu") &&
+                    (line.length == 3 || line[3] == ' ' || line[3].isDigit())
+            }
+            .mapNotNull { parseCpuLine(it) }
+            .toList()
+
+        /**
+         * `0.52 1.24 2.06 2/1234 5678` — the last two fields are the runnable/total
+         * process counts and the last PID, which this app does not use.
+         */
+        fun parseLoadAverageLine(line: String): LoadAverage? {
+            val p = line.trim().split(WHITESPACE)
+            val one = p.getOrNull(0)?.toFloatOrNull() ?: return null
+            val five = p.getOrNull(1)?.toFloatOrNull() ?: return null
+            val fifteen = p.getOrNull(2)?.toFloatOrNull() ?: return null
+            return LoadAverage(one, five, fifteen)
+        }
+
+        /**
+         * Thermal zone naming is OEM-specific, so a zone is only a CPU zone when its
+         * type carries one of the strings the vendors actually use. Shared with the
+         * shell parser so an elevated read and a direct read classify identically.
+         */
+        fun isCpuThermalZone(type: String): Boolean {
+            val t = type.lowercase()
+            return t.contains("cpu") || t.contains("soc") || t.contains("tsens") ||
+                t.contains("apc") || t.contains("big") || t.contains("little") ||
+                t.contains("mtktscpu")
+        }
+
+        /**
+         * Converts a thermal-zone `temp` value to deci-degrees Celsius, or null when
+         * it is outside a physically plausible range. Kernels report milli-degrees
+         * (48000) or deci-degrees (480); a value too small for either is rejected
+         * rather than shown as a temperature.
+         */
+        fun deciCelsiusFromRaw(raw: Long): Int? {
+            val deci = when {
+                raw > 10_000 -> (raw / 100).toInt()
+                raw > 1_000 -> (raw / 10).toInt()
+                else -> raw.toInt()
+            }
+            return deci.takeIf { it in 0..1500 }
+        }
 
         /**
          * Parses one `/proc/<pid>/stat` line. Exposed on the companion because the
@@ -395,23 +444,13 @@ class ProcFsReader(
 
         for (zone in zones) {
             val type = readFirstLine(File(zone, "type")).let {
-                (it as? Observed.Value)?.value?.lowercase().orEmpty()
+                (it as? Observed.Value)?.value.orEmpty()
             }
-            val isCpuZone = type.contains("cpu") || type.contains("soc") ||
-                type.contains("tsens") || type.contains("apc") || type.contains("big") ||
-                type.contains("little") || type.contains("mtktscpu")
-            if (!isCpuZone) continue
+            if (!isCpuThermalZone(type)) continue
 
             val raw = readLongOrNull(File(zone, "temp")) ?: continue
-            // Kernels report either milli-degrees (48000) or deci-degrees (480).
-            val deci = when {
-                raw > 10_000 -> (raw / 100).toInt()
-                raw > 1_000 -> (raw / 10).toInt()
-                else -> raw.toInt()
-            }
-            if (deci in 0..1500) {
-                return Observed.of(deci, DataSource.SYS_FS, Precision.EXACT)
-            }
+            val deci = deciCelsiusFromRaw(raw) ?: continue
+            return Observed.of(deci, DataSource.SYS_FS, Precision.EXACT)
         }
         return Observed.notPresent("No CPU thermal zone could be read")
     }

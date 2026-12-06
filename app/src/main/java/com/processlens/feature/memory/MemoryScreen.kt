@@ -24,7 +24,7 @@ import com.processlens.core.designsystem.ActionText
 import com.processlens.core.designsystem.BarSegment
 import com.processlens.core.designsystem.DetailRow
 import com.processlens.core.designsystem.Dimens
-import com.processlens.core.designsystem.GlassCard
+import com.processlens.core.designsystem.Panel
 import com.processlens.core.designsystem.IconTapTarget
 import com.processlens.core.designsystem.LabelledChart
 import com.processlens.core.designsystem.LoadingBlock
@@ -111,7 +111,7 @@ fun MemoryScreen(
             }
 
             // ---- Headline ----
-            GlassCard {
+            Panel {
                 SectionHeader(
                     title = "In use",
                     subtitle = Formatters.bytes(memory.availableBytes) + " available",
@@ -153,7 +153,7 @@ fun MemoryScreen(
 
             // ---- Trend ----
             if (state.history.size >= 2) {
-                GlassCard {
+                Panel {
                     SectionHeader(title = "Trend")
                     LabelledChart(
                         values = state.history,
@@ -165,7 +165,7 @@ fun MemoryScreen(
             }
 
             // ---- Breakdown ----
-            GlassCard {
+            Panel {
                 SectionHeader(
                     title = "Breakdown",
                     subtitle = "From /proc/meminfo",
@@ -209,7 +209,7 @@ fun MemoryScreen(
 
             // ---- Swap ----
             val swapTotal = memory.swapTotalBytes.valueOrNull
-            GlassCard {
+            Panel {
                 SectionHeader(
                     title = "Swap and compressed memory",
                     subtitle = "Most Android devices use zRAM rather than a swap file",
@@ -249,7 +249,7 @@ fun MemoryScreen(
             }
 
             // ---- Per process ----
-            GlassCard(onClick = onOpenProcesses) {
+            Panel(onClick = onOpenProcesses) {
                 SectionHeader(
                     title = "Largest processes",
                     subtitle = if (state.topConsumers.isEmpty()) {
@@ -300,7 +300,7 @@ fun MemoryScreen(
             }
 
             // ---- ProcessLens itself ----
-            GlassCard {
+            Panel {
                 SectionHeader(
                     title = "ProcessLens' own memory",
                     subtitle = "Section 43: a monitor should be cheap",

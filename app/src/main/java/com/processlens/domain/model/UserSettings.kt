@@ -11,6 +11,10 @@ data class UserSettings(
     val themeMode: ThemeMode = ThemeMode.DARK,
     val accentColor: AccentColor = AccentColor.INDIGO,
     val useDynamicColor: Boolean = false,
+    /**
+     * Retained so the Room schema and existing installs keep working. The flat
+     * design has no glass layer to toggle, so nothing reads this any more.
+     */
     val glassEffectEnabled: Boolean = true,
     val animationIntensity: AnimationIntensity = AnimationIntensity.FULL,
     /** User override; the system's own accessibility setting also forces this on. */

@@ -34,7 +34,7 @@ import com.processlens.core.common.valueOrNull
 import com.processlens.core.designsystem.Chip
 import com.processlens.core.designsystem.Dimens
 import com.processlens.core.designsystem.EmptyState
-import com.processlens.core.designsystem.GlassCard
+import com.processlens.core.designsystem.Panel
 import com.processlens.core.designsystem.IconTapTarget
 import com.processlens.core.designsystem.LoadingBlock
 import com.processlens.core.designsystem.MonoStyle
@@ -92,7 +92,7 @@ fun ProcessTreeScreen(
         val tree = state.tree
         if (tree !is Observed.Value) {
             Column(Modifier.padding(Dimens.screenPadding)) {
-                GlassCard {
+                Panel {
                     SectionHeader(title = "No hierarchy available")
                     NotAvailable(
                         observed = tree ?: Observed.Failed("Not read yet"),
@@ -296,7 +296,7 @@ fun ThreadsScreen(
 
         if (threads !is Observed.Value) {
             Column(Modifier.padding(Dimens.screenPadding)) {
-                GlassCard {
+                Panel {
                     SectionHeader(title = "Thread list not available")
                     NotAvailable(
                         observed = threads ?: Observed.Failed("Not read yet"),

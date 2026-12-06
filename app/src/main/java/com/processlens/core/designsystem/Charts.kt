@@ -21,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -145,12 +144,12 @@ fun LineChart(
                         area.lineTo(end * stepX, h)
                         area.lineTo(index * stepX, h)
                         area.close()
+                        // A single flat tint under the line. The previous
+                        // vertical gradient made the chart look embossed, which
+                        // fought the flat panels it sits inside.
                         drawPath(
                             path = area,
-                            brush = Brush.verticalGradient(
-                                0f to lineColor.copy(alpha = 0.28f),
-                                1f to lineColor.copy(alpha = 0.02f),
-                            ),
+                            color = lineColor.copy(alpha = 0.14f),
                         )
                     }
                     drawPath(

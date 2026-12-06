@@ -59,6 +59,10 @@ class AppRepositoryImpl @Inject constructor(
 
     override suspend fun getApp(packageName: String): AppInfo? = packages.getApp(packageName)
 
+    override suspend fun getRunningAppMemory(): Map<String, Long> = withContext(computation) {
+        aggregateMemoryByPackage(observer.getProcesses())
+    }
+
     override suspend fun getComponents(packageName: String): Observed<AppComponents> =
         packages.getComponents(packageName)
 
@@ -187,6 +191,24 @@ class AppRepositoryImpl @Inject constructor(
     private companion object {
         const val DAY_MILLIS = 24L * 60L * 60L * 1000L
     }
+}
+
+/**
+ * Sums readable memory per package across every process the package owns.
+ *
+ * A package with a `pkg:remote` process appears once with both figures added; a
+ * process whose memory could not be read is skipped rather than counted as zero.
+ * The map is intentionally empty when nothing was readable, so callers can omit
+ * the figure instead of printing "0 B" for every installed app.
+ */
+internal fun aggregateMemoryByPackage(processes: List<ProcessInfo>): Map<String, Long> {
+    val totals = HashMap<String, Long>()
+    for (process in processes) {
+        val packageName = process.packageName ?: continue
+        val bytes = process.memoryBytes.valueOrNull ?: continue
+        totals[packageName] = (totals[packageName] ?: 0L) + bytes
+    }
+    return totals
 }
 
 /** True when this process belongs to [packageName], by name or by declared package. */

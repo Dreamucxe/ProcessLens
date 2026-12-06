@@ -27,7 +27,7 @@ import com.processlens.core.designsystem.ActionText
 import com.processlens.core.designsystem.Chip
 import com.processlens.core.designsystem.Dimens
 import com.processlens.core.designsystem.ExpandableDetail
-import com.processlens.core.designsystem.GlassCard
+import com.processlens.core.designsystem.Panel
 import com.processlens.core.designsystem.HairlineDivider
 import com.processlens.core.designsystem.ListRow
 import com.processlens.core.designsystem.LoadingBlock
@@ -122,7 +122,7 @@ fun SearchScreen(
             }
 
             if (state.appHits.isNotEmpty()) {
-                GlassCard {
+                Panel {
                     SectionHeader(
                         title = "Apps",
                         subtitle = sectionSubtitle(state.appHits.size, state.corpus.appCount),
@@ -142,7 +142,7 @@ fun SearchScreen(
             }
 
             if (state.processHits.isNotEmpty()) {
-                GlassCard {
+                Panel {
                     SectionHeader(
                         title = "Processes",
                         subtitle = sectionSubtitle(
@@ -179,7 +179,7 @@ fun SearchScreen(
             }
 
             if (state.recordingHits.isNotEmpty()) {
-                GlassCard {
+                Panel {
                     SectionHeader(
                         title = "Recordings",
                         subtitle = sectionSubtitle(
@@ -223,7 +223,7 @@ private fun sectionSubtitle(shown: Int, corpusSize: Int): String {
  */
 @Composable
 private fun CorpusCard(corpus: SearchViewModel.Corpus, onReload: () -> Unit) {
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "What is searched",
             subtitle = corpus.readAt?.let { "Read at " + Formatters.clockTimeShort(it) },
@@ -289,7 +289,7 @@ private fun CorpusColumn(value: Int, label: String, modifier: Modifier = Modifie
  */
 @Composable
 private fun NoResultsCard(state: SearchViewModel.State) {
-    GlassCard {
+    Panel {
         SectionHeader(title = "No matches for \"" + state.query.trim() + "\"")
         Text(
             "Nothing in " + when (state.scope) {

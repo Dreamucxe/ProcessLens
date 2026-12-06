@@ -18,7 +18,7 @@ import com.processlens.core.common.Formatters
 import com.processlens.core.designsystem.ActionText
 import com.processlens.core.designsystem.Dimens
 import com.processlens.core.designsystem.ExpandableDetail
-import com.processlens.core.designsystem.GlassCard
+import com.processlens.core.designsystem.Panel
 import com.processlens.core.designsystem.HairlineDivider
 import com.processlens.core.designsystem.ListRow
 import com.processlens.core.designsystem.NoticeBanner
@@ -116,7 +116,7 @@ fun SettingsScreen(
 @Composable
 private fun AppearanceCard(state: SettingsViewModel.State, viewModel: SettingsViewModel) {
     val settings = state.settings
-    GlassCard {
+    Panel {
         SectionHeader(title = "Appearance")
 
         SettingChoice(
@@ -148,15 +148,6 @@ private fun AppearanceCard(state: SettingsViewModel.State, viewModel: SettingsVi
                 "above is used.",
             checked = settings.useDynamicColor,
             onCheckedChange = viewModel::setDynamicColor,
-        )
-        HairlineDivider()
-
-        SettingSwitch(
-            title = "Glass cards",
-            subtitle = "Translucent card surfaces. Off gives flat opaque cards, which are " +
-                "slightly cheaper to draw on a long list.",
-            checked = settings.glassEffectEnabled,
-            onCheckedChange = viewModel::setGlass,
         )
         HairlineDivider()
 
@@ -212,7 +203,7 @@ private fun AppearanceCard(state: SettingsViewModel.State, viewModel: SettingsVi
 @Composable
 private fun MonitoringCard(state: SettingsViewModel.State, viewModel: SettingsViewModel) {
     val settings = state.settings
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "Monitoring",
             subtitle = "What ProcessLens samples, and how often",
@@ -317,7 +308,7 @@ private fun MonitoringCard(state: SettingsViewModel.State, viewModel: SettingsVi
 @Composable
 private fun InvestigationCard(state: SettingsViewModel.State, viewModel: SettingsViewModel) {
     val settings = state.settings
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "Investigation",
             subtitle = "Defaults and the thresholds that raise an event",
@@ -421,7 +412,7 @@ private fun AccessCard(
     onOpenCapabilities: () -> Unit,
 ) {
     val settings = state.settings
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "Access",
             subtitle = "What ProcessLens is permitted to use",
@@ -475,7 +466,7 @@ private fun AccessCard(
 @Composable
 private fun PrivacyCard(state: SettingsViewModel.State, viewModel: SettingsViewModel) {
     val settings = state.settings
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "Privacy and export",
             subtitle = "Nothing leaves the device unless you send it",
@@ -537,7 +528,7 @@ private fun DataCard(
     onOpenFavorites: () -> Unit,
     onClearExports: () -> Unit,
 ) {
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "Stored data",
             subtitle = "On this device, in ProcessLens' own database",
@@ -597,7 +588,7 @@ private fun ResetCard(
     onCancel: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    GlassCard {
+    Panel {
         SectionHeader(title = "Restore defaults")
         if (confirming) {
             NoticeBanner(
@@ -626,7 +617,7 @@ private fun ResetCard(
 
 @Composable
 private fun AboutCard(state: SettingsViewModel.State) {
-    GlassCard {
+    Panel {
         SectionHeader(title = "About")
         val device = state.device
         if (device != null) {

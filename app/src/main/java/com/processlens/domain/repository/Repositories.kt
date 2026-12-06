@@ -127,6 +127,17 @@ data class ProcessTreeNode(
 interface AppRepository {
     fun observeApps(includeSystem: Boolean): Flow<List<AppInfo>>
     suspend fun getApp(packageName: String): AppInfo?
+
+    /**
+     * Memory currently attributed to each package's running processes, keyed by
+     * package name and summed across every `pkg:remote` process it owns.
+     *
+     * This is the same per-process PSS the process list shows, aggregated once so
+     * the applications list can render hundreds of rows without re-reading the
+     * process table per row. An app that is not running is absent from the map
+     * rather than present with a zero, which would read as "uses no memory".
+     */
+    suspend fun getRunningAppMemory(): Map<String, Long>
     suspend fun getComponents(packageName: String): Observed<AppComponents>
     suspend fun getPermissions(packageName: String): Observed<List<PermissionInfo>>
     suspend fun getServices(packageName: String): Observed<List<ServiceInfo>>

@@ -32,7 +32,7 @@ import com.processlens.core.designsystem.Chip
 import com.processlens.core.designsystem.DetailRow
 import com.processlens.core.designsystem.Dimens
 import com.processlens.core.designsystem.ExpandableDetail
-import com.processlens.core.designsystem.GlassCard
+import com.processlens.core.designsystem.Panel
 import com.processlens.core.designsystem.IconTapTarget
 import com.processlens.core.designsystem.LabelledChart
 import com.processlens.core.designsystem.ListRow
@@ -102,7 +102,7 @@ fun NetworkScreen(
             }
 
             // ---- Connection ----
-            GlassCard {
+            Panel {
                 SectionHeader(
                     title = if (network.isConnected) "Connected" else "No connection",
                     subtitle = "Reported by ConnectivityManager",
@@ -133,7 +133,7 @@ fun NetworkScreen(
             }
 
             // ---- Throughput ----
-            GlassCard {
+            Panel {
                 SectionHeader(
                     title = "Throughput",
                     subtitle = "Sampled between two reads of the device counters",
@@ -182,7 +182,7 @@ fun NetworkScreen(
             }
 
             // ---- Device totals ----
-            GlassCard {
+            Panel {
                 SectionHeader(
                     title = "Since this boot",
                     subtitle = "Whole device, all applications together",
@@ -245,7 +245,7 @@ private fun PerAppCard(
     onReload: () -> Unit,
     onGrantUsageAccess: () -> Unit,
 ) {
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "Per-application traffic",
             subtitle = "From the platform's own statistics database",

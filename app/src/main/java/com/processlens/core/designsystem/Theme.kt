@@ -25,49 +25,29 @@ import com.processlens.domain.model.UserSettings
 /**
  * The app theme (Sections 3, 4, 35, 38, 39).
  *
- * Three things are threaded through composition alongside Material's own scheme,
+ * Two things are threaded through composition alongside Material's own scheme,
  * because Material 3 has no slot for them and every screen needs them:
  *
  * - [LocalAccent] — the resolved accent ramp, so a chart can reach for a tonal
  *   step rather than approximating one from `colorScheme.primary`.
- * - [LocalGlass] — glass-card parameters, which the user can switch off entirely.
  * - [LocalMotion] — whether animation is permitted, honouring both the app's own
  *   setting *and* the platform accessibility setting (Section 49).
+ *
+ * The visual language is deliberately flat: opaque surfaces, a single solid
+ * border, no translucency and no gradient sheen. Cards sit *on* the canvas rather
+ * than floating above it, which keeps a screen of live readings legible without
+ * asking the GPU to composite a stack of translucent layers on every tick.
  */
 private val LocalAccentRamp = staticCompositionLocalOf { AccentRamp.from(AccentColor.INDIGO) }
-private val LocalGlassSpec = staticCompositionLocalOf { GlassSpec.enabled(true) }
 private val LocalMotionSpec = staticCompositionLocalOf { MotionSpec(enabled = true, scale = 1f) }
 private val LocalHaptics = staticCompositionLocalOf { true }
 private val LocalIsDark = staticCompositionLocalOf { true }
 
 object ProcessLensTheme {
     val accent: AccentRamp @Composable get() = LocalAccentRamp.current
-    val glass: GlassSpec @Composable get() = LocalGlassSpec.current
     val motion: MotionSpec @Composable get() = LocalMotionSpec.current
     val hapticsEnabled: Boolean @Composable get() = LocalHaptics.current
     val isDark: Boolean @Composable get() = LocalIsDark.current
-}
-
-/**
- * Glass-card parameters (Section 3).
- *
- * Real blur (`Modifier.blur` on a background layer) is API 31+ and costs a render
- * pass per card — on a screen with a dozen cards, on a device this app might be
- * investigating *because* it is struggling, that is the tool becoming the problem
- * (Section 43). So "glass" here is a layered translucent fill plus a light-catching
- * hairline border, which reads as glass at card scale and costs one draw call.
- */
-@Immutable
-data class GlassSpec(
-    val enabled: Boolean,
-    val fillAlpha: Float,
-    val highlightAlpha: Float,
-    val borderAlpha: Float,
-) {
-    companion object {
-        fun enabled(on: Boolean): GlassSpec =
-            if (on) GlassSpec(true, 0.55f, 0.07f, 0.55f) else GlassSpec(false, 1f, 0f, 1f)
-    }
 }
 
 @Immutable
@@ -127,7 +107,6 @@ fun ProcessLensTheme(
 
     CompositionLocalProvider(
         LocalAccentRamp provides accent,
-        LocalGlassSpec provides GlassSpec.enabled(settings.glassEffectEnabled),
         LocalMotionSpec provides motion,
         LocalHaptics provides settings.hapticsEnabled,
         LocalIsDark provides dark,
@@ -178,7 +157,7 @@ private fun darkScheme(accent: AccentRamp, highContrast: Boolean): ColorScheme {
         outlineVariant = Palette.OutlineSoft,
         error = Palette.Critical,
         onError = Color.White,
-        errorContainer = Palette.CriticalDim.copy(alpha = 0.28f),
+        errorContainer = Palette.Critical.mix(Palette.Surface2, 0.80f),
         onErrorContainer = Color(0xFFFFB4B7),
         scrim = Color(0xCC000000),
     )

@@ -82,9 +82,10 @@ data class AccentRamp(
     val bright: Color,
     val onDarkText: Color,
     val onLightText: Color,
+    /** Opaque selected/container fill for dark surfaces. */
     val container: Color,
+    /** Opaque selected/container fill for light surfaces. */
     val containerLight: Color,
-    val glow: Color,
 ) {
     companion object {
         fun from(accent: AccentColor): AccentRamp {
@@ -96,9 +97,11 @@ data class AccentRamp(
                 // reads as text rather than as a highlight.
                 onDarkText = base.shiftLightness(+0.22f).desaturate(0.18f),
                 onLightText = base.shiftLightness(-0.22f),
-                container = base.copy(alpha = 0.16f),
-                containerLight = base.copy(alpha = 0.12f),
-                glow = base.copy(alpha = 0.28f),
+                // Solid tints, not alpha. A translucent container changes colour
+                // with whatever card happens to sit behind it, which is the
+                // opposite of a flat palette.
+                container = base.mix(Palette.Surface2, 0.80f),
+                containerLight = base.mix(Color.White, 0.88f),
             )
         }
     }
@@ -155,6 +158,17 @@ fun Color.desaturate(amount: Float): Color {
 
 /** Blend towards [other]; used for chart bands and pressed states. */
 fun Color.mix(other: Color, fraction: Float): Color = lerp(this, other, fraction.coerceIn(0f, 1f))
+
+/**
+ * An opaque, surface-tinted container for a chip or banner.
+ *
+ * A plain `copy(alpha = 0.14f)` would let the card behind it change the result,
+ * which is exactly the layered-translucency look the flat redesign removes.
+ * Mixing against the surface keeps the state colour recognisable while the result
+ * stays a single solid fill.
+ */
+fun Color.flatTint(surface: Color, dark: Boolean): Color =
+    mix(surface, if (dark) 0.82f else 0.88f)
 
 private fun Color.toHsl(): Triple<Float, Float, Float> {
     val r = red

@@ -22,7 +22,7 @@ import com.processlens.core.designsystem.Chip
 import com.processlens.core.designsystem.DetailRow
 import com.processlens.core.designsystem.Dimens
 import com.processlens.core.designsystem.ExpandableDetail
-import com.processlens.core.designsystem.GlassCard
+import com.processlens.core.designsystem.Panel
 import com.processlens.core.designsystem.ListRow
 import com.processlens.core.designsystem.NoticeBanner
 import com.processlens.core.designsystem.ScreenBody
@@ -86,7 +86,7 @@ fun AccessScreen(
 @Composable
 private fun SummaryCard(state: AccessViewModel.State) {
     val capabilities = state.capabilities
-    GlassCard {
+    Panel {
         SectionHeader(
             title = state.effectiveLevel.label + " access",
             subtitle = capabilities?.let {
@@ -132,7 +132,7 @@ private fun NormalCard(
     context: Context,
     onRefresh: () -> Unit,
 ) {
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "Standard grants",
             subtitle = "Available on every device, no special setup",
@@ -222,7 +222,7 @@ private fun ShizukuCard(
     context: Context,
     onRequest: () -> Unit,
 ) {
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "Shizuku",
             subtitle = state.shizukuState.label,
@@ -311,7 +311,7 @@ private fun ShizukuCard(
 
 @Composable
 private fun RootCard(state: AccessViewModel.State, onProbe: () -> Unit) {
-    GlassCard {
+    Panel {
         SectionHeader(title = "Root", subtitle = state.rootState.label)
 
         Text(

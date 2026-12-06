@@ -48,6 +48,7 @@ class ElevatedObserver(
     private val delegate: SystemObserver,
     private val packages: PackageInspector,
     private val cpuSampler: CpuSampler,
+    private val samplingPolicy: SamplingPolicy,
 ) : SystemObserver {
 
     override val accessLevel: AccessLevel = shell.accessLevel
@@ -83,7 +84,7 @@ class ElevatedObserver(
         val rows = DumpsysParsers.parsePsTable(result.stdout).valueOrNull
             ?: return delegate.getProcesses()
 
-        val pssByPid = shell.execute(DiagnosticCommand.MemInfoDump.argv, timeoutMillis = 10_000L)
+        val pssByPid = shell.execute(DiagnosticCommand.MemInfoDump.argv, timeoutMillis = 20_000L)
             .takeIf { it.isSuccess }
             ?.let { DumpsysParsers.parsePssByPid(it.stdout).valueOrNull }
 
@@ -113,6 +114,7 @@ class ElevatedObserver(
                     row.pid,
                     row.cpuTimeMillis / 10L,
                     nowElapsed,
+                    shellSource,
                 ),
                 memoryBytes = when {
                     pss != null -> Observed.of(pss, DataSource.DUMPSYS_SHIZUKU, Precision.EXACT)
@@ -205,7 +207,12 @@ class ElevatedObserver(
                 tid = tid,
                 name = parsed.comm,
                 state = parsed.state,
-                cpuPercent = cpuSampler.sampleProcess(tid, parsed.cpuJiffies, nowElapsed),
+                cpuPercent = cpuSampler.sampleProcess(
+                    tid,
+                    parsed.cpuJiffies,
+                    nowElapsed,
+                    shellSource,
+                ),
                 priority = Observed.of(parsed.priority, shellSource),
             )
         }
@@ -287,7 +294,7 @@ class ElevatedObserver(
      * screen can show the breakdown a shell unlocks (Section 8).
      */
     suspend fun getPssByPid(): Observed<Map<Int, Long>> {
-        val result = shell.execute(DiagnosticCommand.MemInfoDump.argv, timeoutMillis = 15_000L)
+        val result = shell.execute(DiagnosticCommand.MemInfoDump.argv, timeoutMillis = 25_000L)
         return if (result.isSuccess) {
             DumpsysParsers.parsePssByPid(result.stdout)
         } else {
@@ -298,6 +305,61 @@ class ElevatedObserver(
         }
     }
 
+    // ------------------------------------------------------------------------ CPU
+
+    /**
+     * CPU, read through the shell that made elevated access worth having.
+     *
+     * This used to delegate to the standard observer, which was the bug behind
+     * "CPU still isn't readable with Shizuku": Shizuku lends the app a shell, not
+     * a new UID, so `/proc/stat` stayed denied to the app process and the CPU
+     * screen kept saying the platform refused it. The shell reads the same file
+     * as uid 2000 (or 0) without difficulty.
+     *
+     * One command collects counters, load average, frequencies and thermal zones,
+     * so a refresh costs one process spawn instead of one per core per file. Each
+     * field falls back independently: a device that hides thermal zones but
+     * exposes `/proc/stat` gets real utilisation and no invented temperature.
+     *
+     * The sampling switch is honoured before the shell is touched, so switching
+     * CPU polling off genuinely stops the work rather than merely hiding it.
+     */
+    override suspend fun getCpuInfo(): CpuInfo {
+        val standard = delegate.getCpuInfo()
+        if (!samplingPolicy.cpuEnabled) return standard
+
+        // Generous enough for a cold `sh` under load, short enough that a wedged
+        // shell cannot hold the dashboard's polling loop open.
+        val result = shell.execute(DiagnosticCommand.CpuSnapshot.argv, timeoutMillis = 10_000L)
+        if (!result.isSuccess) return standard
+
+        val snapshot = CpuShellOutput.parse(result.stdout)
+        if (snapshot.system == null && snapshot.perCore.isEmpty()) return standard
+
+        val system = snapshot.system?.let { Observed.of(it, shellSource) }
+        val perCore = snapshot.perCore
+            .takeIf { it.isNotEmpty() }
+            ?.let { Observed.of(it, shellSource) }
+        val frequencies = snapshot.frequencies
+            .takeIf { it.isNotEmpty() }
+            ?.let { Observed.of(it, shellSource, Precision.EXACT) }
+        val load = snapshot.loadAverage?.let { Observed.of(it, shellSource) }
+        val temperature = snapshot.temperatureDeciCelsius
+            ?.let { Observed.of(it, shellSource, Precision.EXACT) }
+
+        return standard.copy(
+            overallPercent = system
+                ?.let(cpuSampler::sampleSystem)
+                ?: standard.overallPercent,
+            perCorePercent = perCore
+                ?.let(cpuSampler::samplePerCore)
+                ?: standard.perCorePercent,
+            frequenciesKHz = frequencies ?: standard.frequenciesKHz,
+            loadAverage = load ?: standard.loadAverage,
+            temperatureDeciCelsius = temperature ?: standard.temperatureDeciCelsius,
+        )
+    }
+
     // ------------------------------------------------- delegated public-API reads
 
     // These come from public APIs that already work at normal access. Routing them
@@ -305,7 +367,6 @@ class ElevatedObserver(
     override suspend fun getMemoryInfo(): MemoryInfo = delegate.getMemoryInfo()
     override suspend fun getBatteryInfo(): BatteryInfo = delegate.getBatteryInfo()
     override suspend fun getNetworkInfo() = delegate.getNetworkInfo()
-    override suspend fun getCpuInfo(): CpuInfo = delegate.getCpuInfo()
     override suspend fun getStorageInfo(): StorageInfo = delegate.getStorageInfo()
     override suspend fun getDeviceInfo(): DeviceInfo = delegate.getDeviceInfo()
     override suspend fun getOwnResourceUsage(): OwnUsage = delegate.getOwnResourceUsage()

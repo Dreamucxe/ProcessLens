@@ -27,7 +27,7 @@ import com.processlens.core.designsystem.Chip
 import com.processlens.core.designsystem.DetailRow
 import com.processlens.core.designsystem.Dimens
 import com.processlens.core.designsystem.ExpandableDetail
-import com.processlens.core.designsystem.GlassCard
+import com.processlens.core.designsystem.Panel
 import com.processlens.core.designsystem.IconTapTarget
 import com.processlens.core.designsystem.LabelledChart
 import com.processlens.core.designsystem.ListRow
@@ -98,7 +98,7 @@ fun BatteryScreen(
             }
 
             // ---- Level ----
-            GlassCard {
+            Panel {
                 SectionHeader(
                     title = battery.status.label,
                     subtitle = if (battery.isCharging) {
@@ -142,7 +142,7 @@ fun BatteryScreen(
             }
 
             // ---- Observed drain ----
-            GlassCard {
+            Panel {
                 SectionHeader(
                     title = "Observed while you watched",
                     subtitle = "Measured from two real level readings",
@@ -184,7 +184,7 @@ fun BatteryScreen(
 
             // ---- Level trend ----
             if (state.levelHistory.size >= 2) {
-                GlassCard {
+                Panel {
                     SectionHeader(title = "Level trend")
                     LabelledChart(
                         values = state.levelHistory,
@@ -197,7 +197,7 @@ fun BatteryScreen(
             }
 
             // ---- Temperature ----
-            GlassCard {
+            Panel {
                 SectionHeader(
                     title = "Temperature",
                     subtitle = "From the platform's battery broadcast",
@@ -245,7 +245,7 @@ fun BatteryScreen(
             }
 
             // ---- Electrical readings ----
-            GlassCard {
+            Panel {
                 SectionHeader(
                     title = "Electrical readings",
                     subtitle = "Only where this device actually reports them",
@@ -315,7 +315,7 @@ private fun PerAppCard(
     onOpenApp: (String) -> Unit,
     onRetry: () -> Unit,
 ) {
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "Per-application drain",
             subtitle = "Android's own attribution, not an estimate by ProcessLens",

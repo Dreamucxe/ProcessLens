@@ -56,7 +56,7 @@ import com.processlens.core.designsystem.Dimens
 import com.processlens.core.designsystem.EmptyState
 import com.processlens.core.designsystem.EventRow
 import com.processlens.core.designsystem.ExpandableDetail
-import com.processlens.core.designsystem.GlassCard
+import com.processlens.core.designsystem.Panel
 import com.processlens.core.designsystem.ListRow
 import com.processlens.core.designsystem.NoticeBanner
 import com.processlens.core.designsystem.ProcessLensTheme
@@ -190,7 +190,7 @@ private fun SetupCard(
     onClearTarget: () -> Unit,
     onStart: () -> Unit,
 ) {
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "New investigation",
             subtitle = "Samples every " +
@@ -296,7 +296,7 @@ private fun CapabilityPreview(capabilities: SystemCapabilities?) {
     )
     val missing = relevant.filterNot { capabilities.isUsable(it) }
 
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "What this recording can see",
             subtitle = capabilities.accessLevel.label + " access on API " +
@@ -330,7 +330,7 @@ private fun CapabilityPreview(capabilities: SystemCapabilities?) {
 @Composable
 private fun LiveCard(state: InvestigateViewModel.State, onStop: () -> Unit) {
     val recording = state.recording
-    GlassCard {
+    Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
             // The dot is paired with the word "Recording": Section 49 forbids letting
             // colour alone carry a state this consequential.
@@ -409,7 +409,7 @@ private fun LiveCard(state: InvestigateViewModel.State, onStop: () -> Unit) {
 
 @Composable
 private fun LiveEventsCard(state: InvestigateViewModel.State) {
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "Events so far",
             subtitle = if (state.liveEvents.isEmpty()) {
@@ -448,7 +448,7 @@ private fun HistoryCard(
     onCompare: () -> Unit,
     onDelete: (Investigation) -> Unit,
 ) {
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "Recordings",
             subtitle = if (history.isEmpty()) {
@@ -464,7 +464,7 @@ private fun HistoryCard(
         )
         if (history.isEmpty()) {
             EmptyState(message = "No recordings yet. Start one above.")
-            return@GlassCard
+            return@Panel
         }
         // Same bounded-window reasoning as the timeline's event list: the history is
         // unbounded in principle and this card sits in a non-lazy scrolling body.

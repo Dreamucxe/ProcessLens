@@ -30,7 +30,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.processlens.core.designsystem.Dimens
-import com.processlens.core.designsystem.GlassCard
+import com.processlens.core.designsystem.Panel
 import com.processlens.core.designsystem.ProcessLensTheme
 import com.processlens.core.designsystem.Radii
 import com.processlens.core.designsystem.readableForeground
@@ -61,7 +61,7 @@ fun OnboardingOverlay(
             .padding(Dimens.screenPadding),
         contentAlignment = Alignment.Center,
     ) {
-        GlassCard(
+        Panel(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
         ) {
@@ -70,13 +70,15 @@ fun OnboardingOverlay(
                     Modifier
                         .size(42.dp)
                         .clip(RoundedCornerShape(Radii.tile))
-                        .background(accent.container),
+                        .background(
+                            if (ProcessLensTheme.isDark) accent.container else accent.containerLight,
+                        ),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         Icons.Outlined.CenterFocusStrong,
                         contentDescription = null,
-                        tint = accent.onDarkText,
+                        tint = if (ProcessLensTheme.isDark) accent.onDarkText else accent.onLightText,
                         modifier = Modifier.size(Dimens.iconLarge),
                     )
                 }

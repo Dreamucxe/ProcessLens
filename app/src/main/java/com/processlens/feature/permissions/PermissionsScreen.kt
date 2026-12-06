@@ -56,7 +56,7 @@ import com.processlens.core.designsystem.ActionText
 import com.processlens.core.designsystem.Chip
 import com.processlens.core.designsystem.Dimens
 import com.processlens.core.designsystem.EmptyState
-import com.processlens.core.designsystem.GlassCard
+import com.processlens.core.designsystem.Panel
 import com.processlens.core.designsystem.HairlineDivider
 import com.processlens.core.designsystem.IconTapTarget
 import com.processlens.core.designsystem.ListRow
@@ -267,7 +267,7 @@ private fun ScreenChrome(
  */
 @Composable
 private fun Explainer(scan: PermissionsViewModel.Scan?) {
-    GlassCard {
+    Panel {
         SectionHeader(
             title = "Who holds what",
             subtitle = "Read from PackageManager for every visible package",
@@ -367,7 +367,7 @@ private fun GroupCard(
     summary: PermissionsViewModel.GroupSummary,
     onOpenApp: (String) -> Unit,
 ) {
-    GlassCard(contentPadding = PaddingValues(vertical = Dimens.cardPadding)) {
+    Panel(contentPadding = PaddingValues(vertical = Dimens.cardPadding)) {
         Column(Modifier.padding(horizontal = Dimens.cardPadding)) {
             SectionHeader(
                 title = summary.group.label,

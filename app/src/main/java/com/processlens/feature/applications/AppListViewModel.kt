@@ -11,6 +11,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -60,6 +61,20 @@ class AppListViewModel @Inject constructor(
     private val filter = MutableStateFlow(Filter.ALL)
     private val errors = MutableStateFlow<String?>(null)
     private val reloadTicks = MutableStateFlow(0)
+
+    /**
+     * Current PSS per package, loaded alongside the package list.
+     *
+     * Kept separate from [state] so a memory read that is still in flight cannot
+     * hold back the installed-app list, which comes from the package manager and
+     * is useful on its own.
+     */
+    private val appMemory = MutableStateFlow<Map<String, Long>>(emptyMap())
+    val memoryByPackage: StateFlow<Map<String, Long>> = appMemory.asStateFlow()
+
+    init {
+        refreshMemory()
+    }
 
     private val includeSystem: StateFlow<Boolean> = settingsRepository.observe()
         .map { it.showSystemProcesses }
@@ -143,6 +158,21 @@ class AppListViewModel @Inject constructor(
     fun refresh() {
         errors.value = null
         reloadTicks.value += 1
+        refreshMemory()
+    }
+
+    /**
+     * Reads the process table once and keeps the last good map if it fails.
+     *
+     * The package list is static and cheap, but memory is a live figure and needs
+     * a process-table read. Doing that per row would be hundreds of shell calls,
+     * so the table is aggregated to one package-keyed map here.
+     */
+    private fun refreshMemory() {
+        viewModelScope.launch {
+            runCatching { appRepository.getRunningAppMemory() }
+                .onSuccess { appMemory.value = it }
+        }
     }
 
     fun dismissError() {

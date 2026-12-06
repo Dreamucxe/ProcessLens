@@ -66,6 +66,7 @@ fun AppListScreen(
     viewModel: AppListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val memoryByPackage by viewModel.memoryByPackage.collectAsStateWithLifecycle()
     var showSearch by remember { mutableStateOf(false) }
 
     Column(modifier) {
@@ -205,7 +206,11 @@ fun AppListScreen(
             }
 
             items(state.visible, key = { it.packageName }) { app ->
-                AppRow(app = app, onClick = { onOpenApp(app.packageName) })
+                AppRow(
+                    app = app,
+                    memoryBytes = memoryByPackage[app.packageName],
+                    onClick = { onOpenApp(app.packageName) },
+                )
             }
         }
     }
@@ -218,7 +223,7 @@ fun AppListScreen(
  * a user may need to act on and Section 49 forbids carrying meaning in hue alone.
  */
 @Composable
-private fun AppRow(app: AppInfo, onClick: () -> Unit) {
+private fun AppRow(app: AppInfo, memoryBytes: Long?, onClick: () -> Unit) {
     ListRow(
         title = app.label,
         subtitle = buildString {
@@ -237,12 +242,30 @@ private fun AppRow(app: AppInfo, onClick: () -> Unit) {
             append(if (app.isSystemApp) "System package. " else "Installed by the user. ")
             if (!app.isEnabled) append("Disabled. ")
             if (app.isDebuggable) append("Debuggable. ")
+            memoryBytes?.let {
+                append("Memory ")
+                append(Formatters.bytes(it))
+                append(". ")
+            }
             append("Targets API ")
             append(app.targetSdk)
             append(".")
         },
         trailing = {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // PSS is present only while the package has a running process, so
+                // an installed-but-idle app shows its state chips and no figure.
+                memoryBytes?.let {
+                    Text(
+                        Formatters.bytes(it),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                    )
+                }
                 if (!app.isEnabled) Chip(text = "Disabled")
                 if (app.isDebuggable) Chip(text = "Debuggable")
                 if (app.isSystemApp) Chip(text = "System")
